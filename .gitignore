@@ -1,0 +1,28 @@
+# Python & Cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Training logs & outputs
+runs/
+*.cache
+
+# Root downloaded base weights & generated caches
+*.pt
+*.pth
+!models/tabldot_yolo.pt
+
+# Large datasets & regenerated synthetic eval images
+data/tabldot_dataset/
+data/eval_synthetic/
+data/food101/
+data/custom_foods/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
