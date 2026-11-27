@@ -14,12 +14,14 @@ runs/
 *.pt
 *.pth
 !models/tabldot_yolo.pt
+!models/siglip2_menu_adapter.pt
 
 # Large datasets & regenerated synthetic eval images
 data/tabldot_dataset/
 data/eval_synthetic/
 data/food101/
 data/custom_foods/
+data/menu_foods/
 
 # OS / IDE
 .DS_Store

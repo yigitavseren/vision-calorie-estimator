@@ -72,13 +72,13 @@ class CalorieEstimator:
         raw_volume_cm3 = effective_area * thickness_cm * shape_factor
         raw_grams = raw_volume_cm3 * density
 
-        # Makul porsiyon sınırları (tabak sınırı yoksa yakın çekim şişmesini önlemek için daha sıkı sınır)
+        # Makul porsiyon sınırları (tabak sınırı yoksa veya bölme içi çekimde şişmeyi önle)
         if plate_detected:
             min_g = max(25.0, std_portion_g * 0.35)
-            max_g = std_portion_g * 1.90
+            max_g = std_portion_g * 1.55
         else:
             min_g = max(25.0, std_portion_g * 0.55)
-            max_g = std_portion_g * 1.45
+            max_g = std_portion_g * 1.35
         clamped = raw_grams < min_g or raw_grams > max_g
         estimated_grams = min(max_g, max(min_g, raw_grams))
         effective_volume_cm3 = estimated_grams / density

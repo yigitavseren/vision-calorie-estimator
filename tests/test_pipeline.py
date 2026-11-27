@@ -70,6 +70,10 @@ def test_flask_api_endpoints():
     assert "totals" in payload
     assert "visuals" in payload
     assert payload["visuals"]["calibration"].startswith("data:image/jpeg;base64,")
+    assert payload["visuals"]["hsv_heatmap"].startswith("data:image/jpeg;base64,")
+    assert payload["visuals"]["sobel_texture"].startswith("data:image/jpeg;base64,")
+    assert payload["visuals"]["clahe_histogram"].startswith("data:image/jpeg;base64,")
+    assert payload["visuals"]["seam_profile"].startswith("data:image/jpeg;base64,")
 
     r_recalc = client.post(
         "/api/recalculate",
@@ -120,6 +124,18 @@ def test_cafeteria_tray_multi_food():
     assert res["calibration"]["is_tray"] is True
     assert res["item_count"] >= 2
     assert res["totals"]["estimated_kcal"] > 200
+
+    # 4-Bölümlü izole tabldot modu testi
+    res_4z = pipe.analyze(
+        tray,
+        reference_plate_cm=36.0,
+        plate_mode="four_zone",
+        container_type="tray",
+        include_visuals=False,
+    )
+    assert res_4z["four_zone_used"] is True
+    assert len(res_4z["zone_diagnostics"]) == 4
+    assert res_4z["item_count"] >= 3
 
     # Eğitilmiş 40 sınıflı YOLO11s tabldot modelinin gerçek doğrulama tepsisi üzerindeki testi
     sample_tray = ROOT / "data" / "tabldot_dataset" / "valid" / "images" / "Data48_jpeg.rf.e6a5b046617db79cbf7a9265f8424d58.jpg"

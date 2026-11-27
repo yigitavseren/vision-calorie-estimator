@@ -107,9 +107,8 @@
     "shape_factor": 0.62,
     "standard_portion_g": 260,
     "clip_prompts": [
-      "a bowl of Turkish red lentil soup mercimek corbasi",
-      "smooth orange yellow creamy lentil soup in a soup bowl",
-      "pureed lentil soup garnished with red pepper oil or lemon"
+      "Turkish yellow red lentil soup mercimek corbasi smooth pureed soup in a bowl or container",
+      "smooth golden yellow creamy lentil soup garnished with pepper oil or lemon"
     ]
   },
   "ezogelin_corbasi": {
@@ -122,10 +121,10 @@
     "density_g_per_cm3": 1.03,
     "typical_thickness_cm": 2.0,
     "shape_factor": 0.62,
-    "standard_portion_g": 260,
+    "standard_portion_g": 250,
     "clip_prompts": [
-      "Turkish ezogelin red lentil and bulgur soup with dried mint in a bowl",
-      "chunky red tomato lentil soup in a bowl"
+      "Turkish ezogelin soup red tomato paste broth with visible bulgur grains and dried mint",
+      "chunky red tomato lentil bulgur soup in a bowl or container"
     ]
   },
   "yayla_corbasi": {
@@ -1410,11 +1409,12 @@
     "carbs_per_100g": 3.4,
     "fat_per_100g": 3.5,
     "density_g_per_cm3": 0.98,
-    "typical_thickness_cm": 2.4,
-    "shape_factor": 0.78,
-    "standard_portion_g": 200,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.72,
+    "standard_portion_g": 180,
     "clip_prompts": [
-      "Turkish cold yogurt and diced cucumber cacik in a bowl with dried mint and olive oil"
+      "Turkish cacik tzatziki cold white yogurt with visible green diced cucumber cubes olive oil and dried mint",
+      "white yogurt side dish filled with chopped green cucumber pieces and mint"
     ]
   },
   "kisir": {
@@ -1678,19 +1678,188 @@
       "stack of golden pancakes with syrup or Belgian waffle with fruit"
     ]
   },
-  "fruit_plate": {
-    "display_name_tr": "Meyve (Elma / Muz / Çilek / Karpuz)",
+  "elma": {
+    "display_name_tr": "Elma",
     "category": "fruit",
-    "kcal_per_100g": 58.0,
+    "kcal_per_100g": 52.0,
+    "protein_per_100g": 0.3,
+    "carbs_per_100g": 13.8,
+    "fat_per_100g": 0.2,
+    "density_g_per_cm3": 0.82,
+    "typical_thickness_cm": 5.5,
+    "shape_factor": 0.65,
+    "standard_portion_g": 160,
+    "clip_prompts": [
+      "whole or sliced red or green apple on a cafeteria tray or plate",
+      "fresh shiny red apple or granny smith green apple"
+    ]
+  },
+  "muz": {
+    "display_name_tr": "Muz",
+    "category": "fruit",
+    "kcal_per_100g": 89.0,
+    "protein_per_100g": 1.1,
+    "carbs_per_100g": 22.8,
+    "fat_per_100g": 0.3,
+    "density_g_per_cm3": 0.94,
+    "typical_thickness_cm": 3.2,
+    "shape_factor": 0.68,
+    "standard_portion_g": 120,
+    "clip_prompts": [
+      "whole yellow ripe banana or peeled banana on a cafeteria tray or plate",
+      "single yellow banana fruit"
+    ]
+  },
+  "mandalina": {
+    "display_name_tr": "Mandalina",
+    "category": "fruit",
+    "kcal_per_100g": 53.0,
+    "protein_per_100g": 0.8,
+    "carbs_per_100g": 13.3,
+    "fat_per_100g": 0.3,
+    "density_g_per_cm3": 0.88,
+    "typical_thickness_cm": 4.2,
+    "shape_factor": 0.65,
+    "standard_portion_g": 130,
+    "clip_prompts": [
+      "fresh orange tangerine mandarin clementine fruit whole or peeled segments on tray",
+      "small flat orange mandalina citrus fruit"
+    ]
+  },
+  "portakal": {
+    "display_name_tr": "Portakal",
+    "category": "fruit",
+    "kcal_per_100g": 47.0,
+    "protein_per_100g": 0.9,
+    "carbs_per_100g": 11.8,
+    "fat_per_100g": 0.1,
+    "density_g_per_cm3": 0.90,
+    "typical_thickness_cm": 6.0,
+    "shape_factor": 0.65,
+    "standard_portion_g": 180,
+    "clip_prompts": [
+      "whole round orange citrus fruit or quartered orange wedges on plate",
+      "large bright orange portakal fruit"
+    ]
+  },
+  "armut": {
+    "display_name_tr": "Armut",
+    "category": "fruit",
+    "kcal_per_100g": 57.0,
+    "protein_per_100g": 0.4,
+    "carbs_per_100g": 15.2,
+    "fat_per_100g": 0.1,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 5.2,
+    "shape_factor": 0.64,
+    "standard_portion_g": 165,
+    "clip_prompts": [
+      "whole yellow green pear fruit on a plate or cafeteria tray"
+    ]
+  },
+  "uzum": {
+    "display_name_tr": "Üzüm",
+    "category": "fruit",
+    "kcal_per_100g": 69.0,
     "protein_per_100g": 0.7,
-    "carbs_per_100g": 14.2,
+    "carbs_per_100g": 18.1,
+    "fat_per_100g": 0.2,
+    "density_g_per_cm3": 0.84,
+    "typical_thickness_cm": 3.0,
+    "shape_factor": 0.66,
+    "standard_portion_g": 150,
+    "clip_prompts": [
+      "bunch of fresh green or purple red grapes on a plate or bowl"
+    ]
+  },
+  "cilek": {
+    "display_name_tr": "Çilek",
+    "category": "fruit",
+    "kcal_per_100g": 32.0,
+    "protein_per_100g": 0.7,
+    "carbs_per_100g": 7.7,
+    "fat_per_100g": 0.3,
+    "density_g_per_cm3": 0.78,
+    "typical_thickness_cm": 2.8,
+    "shape_factor": 0.66,
+    "standard_portion_g": 140,
+    "clip_prompts": [
+      "fresh red strawberries in a bowl or plate"
+    ]
+  },
+  "karpuz": {
+    "display_name_tr": "Karpuz / Kavun",
+    "category": "fruit",
+    "kcal_per_100g": 30.0,
+    "protein_per_100g": 0.6,
+    "carbs_per_100g": 7.6,
+    "fat_per_100g": 0.2,
+    "density_g_per_cm3": 0.94,
+    "typical_thickness_cm": 2.6,
+    "shape_factor": 0.74,
+    "standard_portion_g": 220,
+    "clip_prompts": [
+      "sliced red watermelon wedges with green rind or yellow cantaloupe melon slices on plate"
+    ]
+  },
+  "kivi": {
+    "display_name_tr": "Kivi",
+    "category": "fruit",
+    "kcal_per_100g": 61.0,
+    "protein_per_100g": 1.1,
+    "carbs_per_100g": 14.7,
+    "fat_per_100g": 0.5,
+    "density_g_per_cm3": 0.94,
+    "typical_thickness_cm": 4.2,
+    "shape_factor": 0.65,
+    "standard_portion_g": 110,
+    "clip_prompts": [
+      "fuzzy brown whole kiwi fruit or sliced green kiwi flesh with black seeds"
+    ]
+  },
+  "seftali": {
+    "display_name_tr": "Şeftali / Nektarin",
+    "category": "fruit",
+    "kcal_per_100g": 39.0,
+    "protein_per_100g": 0.9,
+    "carbs_per_100g": 9.5,
+    "fat_per_100g": 0.3,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 5.2,
+    "shape_factor": 0.65,
+    "standard_portion_g": 150,
+    "clip_prompts": [
+      "fresh ripe yellow red peach or nectarine fruit on plate"
+    ]
+  },
+  "erik": {
+    "display_name_tr": "Erik / Kiraz",
+    "category": "fruit",
+    "kcal_per_100g": 46.0,
+    "protein_per_100g": 0.7,
+    "carbs_per_100g": 11.4,
+    "fat_per_100g": 0.3,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 3.0,
+    "shape_factor": 0.65,
+    "standard_portion_g": 130,
+    "clip_prompts": [
+      "fresh green plums yesil erik, purple plums or red cherries in bowl"
+    ]
+  },
+  "fruit_plate": {
+    "display_name_tr": "Karışık Meyve Tabağı",
+    "category": "fruit",
+    "kcal_per_100g": 54.0,
+    "protein_per_100g": 0.7,
+    "carbs_per_100g": 13.5,
     "fat_per_100g": 0.2,
     "density_g_per_cm3": 0.85,
     "typical_thickness_cm": 3.5,
     "shape_factor": 0.65,
-    "standard_portion_g": 170,
+    "standard_portion_g": 180,
     "clip_prompts": [
-      "fresh sliced fruit plate apples bananas oranges strawberries or watermelon"
+      "mixed assorted sliced fruit platter containing multiple different fruits together"
     ]
   },
   "ayran": {
@@ -1886,6 +2055,208 @@
     "standard_portion_g": 180,
     "clip_prompts": [
       "Turkish red poached quince dessert ayva tatlisi topped with white clotted cream kaymak and pistachios"
+    ]
+  },
+  "dugun_corbasi": {
+    "display_name_tr": "Düğün Çorbası",
+    "category": "soup",
+    "kcal_per_100g": 74.0,
+    "protein_per_100g": 4.2,
+    "carbs_per_100g": 4.6,
+    "fat_per_100g": 4.0,
+    "density_g_per_cm3": 1.02,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.62,
+    "standard_portion_g": 260,
+    "clip_prompts": [
+      "Turkish wedding soup dugun corbasi creamy yellow yogurt egg liaison lamb broth with red paprika butter",
+      "thick creamy yellow Turkish broth soup in a bowl with red chili oil drizzle"
+    ]
+  },
+  "havuc_corbasi": {
+    "display_name_tr": "Havuç Çorbası",
+    "category": "soup",
+    "kcal_per_100g": 44.0,
+    "protein_per_100g": 1.2,
+    "carbs_per_100g": 6.8,
+    "fat_per_100g": 1.5,
+    "density_g_per_cm3": 1.02,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.62,
+    "standard_portion_g": 250,
+    "clip_prompts": [
+      "bright orange creamy blended carrot soup in a bowl",
+      "Turkish havuc corbasi smooth carrot puree soup"
+    ]
+  },
+  "sehriye_pilavi": {
+    "display_name_tr": "Şehriye Pilavı",
+    "category": "side_dish",
+    "kcal_per_100g": 160.0,
+    "protein_per_100g": 4.0,
+    "carbs_per_100g": 29.0,
+    "fat_per_100g": 4.1,
+    "density_g_per_cm3": 0.84,
+    "typical_thickness_cm": 2.3,
+    "shape_factor": 0.72,
+    "standard_portion_g": 180,
+    "clip_prompts": [
+      "Turkish toasted golden brown orzo pilaf arpa sehriye pilavi on plate",
+      "cooked golden orzo pasta rice pilaf"
+    ]
+  },
+  "rosto_kofte": {
+    "display_name_tr": "Rosto Köfte",
+    "category": "meat",
+    "kcal_per_100g": 198.0,
+    "protein_per_100g": 13.8,
+    "carbs_per_100g": 7.0,
+    "fat_per_100g": 12.2,
+    "density_g_per_cm3": 0.96,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.80,
+    "standard_portion_g": 210,
+    "clip_prompts": [
+      "Turkish sliced beef meatloaf rosto kofte in brown tomato gravy with mashed potatoes or peas",
+      "oval sliced roasted meatloaf medallions with gravy sauce"
+    ]
+  },
+  "kadinbudu_kofte": {
+    "display_name_tr": "Kadınbudu Köfte",
+    "category": "turkish_main",
+    "kcal_per_100g": 262.0,
+    "protein_per_100g": 13.2,
+    "carbs_per_100g": 13.8,
+    "fat_per_100g": 16.5,
+    "density_g_per_cm3": 0.90,
+    "typical_thickness_cm": 2.4,
+    "shape_factor": 0.75,
+    "standard_portion_g": 180,
+    "clip_prompts": [
+      "Turkish kadinbudu kofte golden egg battered fried oval rice and meat patties on plate",
+      "crispy oval fried meat croquettes with parsley"
+    ]
+  },
+  "sebzeli_kofte": {
+    "display_name_tr": "Sebzeli / Fırın Köfte",
+    "category": "turkish_main",
+    "kcal_per_100g": 152.0,
+    "protein_per_100g": 8.6,
+    "carbs_per_100g": 8.5,
+    "fat_per_100g": 9.2,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 2.5,
+    "shape_factor": 0.78,
+    "standard_portion_g": 240,
+    "clip_prompts": [
+      "Turkish baked meatballs with carrots peas peppers and potatoes sebzeli firin kofte in tomato sauce"
+    ]
+  },
+  "tavuk_doner": {
+    "display_name_tr": "Tavuk Döner",
+    "category": "turkish_main",
+    "kcal_per_100g": 158.0,
+    "protein_per_100g": 19.5,
+    "carbs_per_100g": 1.8,
+    "fat_per_100g": 7.6,
+    "density_g_per_cm3": 0.84,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.78,
+    "standard_portion_g": 200,
+    "clip_prompts": [
+      "sliced golden roasted chicken doner kebab shawarma strips on a plate",
+      "Turkish tavuk doner plate with fries or rice"
+    ]
+  },
+  "citir_tavuk": {
+    "display_name_tr": "Çıtır Tavuk",
+    "category": "main",
+    "kcal_per_100g": 272.0,
+    "protein_per_100g": 21.5,
+    "carbs_per_100g": 12.2,
+    "fat_per_100g": 14.5,
+    "density_g_per_cm3": 0.78,
+    "typical_thickness_cm": 2.2,
+    "shape_factor": 0.72,
+    "standard_portion_g": 190,
+    "clip_prompts": [
+      "golden crispy fried chicken tenders strips nuggets citir tavuk on plate",
+      "crunchy breaded fried chicken pieces"
+    ]
+  },
+  "tavuk_kavurma": {
+    "display_name_tr": "Tavuk Kavurma",
+    "category": "main",
+    "kcal_per_100g": 182.0,
+    "protein_per_100g": 22.5,
+    "carbs_per_100g": 1.6,
+    "fat_per_100g": 9.8,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 2.1,
+    "shape_factor": 0.78,
+    "standard_portion_g": 210,
+    "clip_prompts": [
+      "Turkish pan seared diced chicken meat tavuk kavurma golden browned chicken cubes without red tomato sauce"
+    ]
+  },
+  "karisik_kizartma": {
+    "display_name_tr": "Karışık Kızartma",
+    "category": "turkish_main",
+    "kcal_per_100g": 165.0,
+    "protein_per_100g": 2.1,
+    "carbs_per_100g": 13.5,
+    "fat_per_100g": 11.8,
+    "density_g_per_cm3": 0.80,
+    "typical_thickness_cm": 2.2,
+    "shape_factor": 0.76,
+    "standard_portion_g": 220,
+    "clip_prompts": [
+      "Turkish mixed fried vegetables karisik kizartma fried eggplant zucchini green peppers potatoes with tomato sauce or yogurt"
+    ]
+  },
+  "arnavut_cigeri": {
+    "display_name_tr": "Arnavut Ciğeri",
+    "category": "meat",
+    "kcal_per_100g": 212.0,
+    "protein_per_100g": 20.4,
+    "carbs_per_100g": 5.5,
+    "fat_per_100g": 12.4,
+    "density_g_per_cm3": 0.94,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.76,
+    "standard_portion_g": 180,
+    "clip_prompts": [
+      "Turkish fried beef liver cubes arnavut cigeri served with sumac red onions parsley and diced fried potatoes"
+    ]
+  },
+  "yogurt": {
+    "display_name_tr": "Yoğurt (Sade)",
+    "category": "side_dish",
+    "kcal_per_100g": 62.0,
+    "protein_per_100g": 3.4,
+    "carbs_per_100g": 4.4,
+    "fat_per_100g": 3.4,
+    "density_g_per_cm3": 1.03,
+    "typical_thickness_cm": 2.4,
+    "shape_factor": 0.86,
+    "standard_portion_g": 160,
+    "clip_prompts": [
+      "plain thick white Turkish yogurt in a small bowl or plastic cup without cucumber or mint"
+    ]
+  },
+  "tursu": {
+    "display_name_tr": "Turşu",
+    "category": "side_dish",
+    "kcal_per_100g": 16.0,
+    "protein_per_100g": 0.4,
+    "carbs_per_100g": 3.2,
+    "fat_per_100g": 0.2,
+    "density_g_per_cm3": 0.90,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.72,
+    "standard_portion_g": 100,
+    "clip_prompts": [
+      "Turkish mixed pickled vegetables tursu pickled cucumbers cabbage peppers carrots in a small bowl"
     ]
   },
   "generic_meal": {

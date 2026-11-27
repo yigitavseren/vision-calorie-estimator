@@ -26,6 +26,35 @@ class PreprocessResult:
     gray: np.ndarray
     scale_factor: float
     metrics: dict
+    histogram_vis_bgr: np.ndarray = None
+
+
+def _draw_clahe_histogram(before_gray: np.ndarray, after_gray: np.ndarray) -> np.ndarray:
+    """CLAHE öncesi ve sonrası parlaklık dağılımını OpenCV grafiği olarak çizer."""
+    w, h = 480, 260
+    canvas = np.full((h, w, 3), (22, 27, 42), dtype=np.uint8)
+    hist_b = cv2.calcHist([before_gray], [0], None, [64], [0, 256]).ravel()
+    hist_a = cv2.calcHist([after_gray], [0], None, [64], [0, 256]).ravel()
+    max_v = max(float(hist_b.max()), float(hist_a.max()), 1.0)
+
+    # Grid çizgileri
+    for gy in (50, 100, 150, 200):
+        cv2.line(canvas, (20, gy), (w - 15, gy), (42, 52, 74), 1)
+
+    pts_b, pts_a = [], []
+    for i in range(64):
+        x = 20 + int((i / 63.0) * (w - 40))
+        yb = h - 32 - int((hist_b[i] / max_v) * (h - 68))
+        ya = h - 32 - int((hist_a[i] / max_v) * (h - 68))
+        pts_b.append((x, yb))
+        pts_a.append((x, ya))
+
+    cv2.polylines(canvas, [np.array(pts_b, np.int32)], False, (100, 130, 255), 2, cv2.LINE_AA)
+    cv2.polylines(canvas, [np.array(pts_a, np.int32)], False, (110, 231, 183), 2, cv2.LINE_AA)
+    cv2.putText(canvas, "L-Kanali Histogram: Ham (Kirmizi) vs CLAHE (Yesil)", (18, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.46, (230, 236, 245), 1, cv2.LINE_AA)
+    cv2.putText(canvas, "0 (Koyu)", (18, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (148, 163, 184), 1, cv2.LINE_AA)
+    cv2.putText(canvas, "255 (Parlak)", (w - 105, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (148, 163, 184), 1, cv2.LINE_AA)
+    return canvas
 
 
 def resize_keep_aspect(image_bgr: np.ndarray, max_side: int = 720) -> tuple[np.ndarray, float]:
@@ -77,10 +106,12 @@ def preprocess_image(image_bgr: np.ndarray, max_side: int = 720) -> PreprocessRe
     resized, scale_factor = resize_keep_aspect(image_bgr, max_side=max_side)
     # Bilateral filtre: düz yüzeylerdeki sensör gürültüsünü azaltırken tabak ve yemek kenarlarını korur.
     denoised = cv2.bilateralFilter(resized, d=7, sigmaColor=50, sigmaSpace=50)
+    before_gray = cv2.cvtColor(denoised, cv2.COLOR_BGR2GRAY)
     enhanced_bgr, lab_enhanced = apply_clahe_lab(denoised)
     hsv = cv2.cvtColor(enhanced_bgr, cv2.COLOR_BGR2HSV)
     gray = cv2.cvtColor(enhanced_bgr, cv2.COLOR_BGR2GRAY)
     metrics = compute_image_metrics(gray, hsv)
+    hist_vis = _draw_clahe_histogram(before_gray, gray)
 
     return PreprocessResult(
         original_bgr=resized,
@@ -91,4 +122,5 @@ def preprocess_image(image_bgr: np.ndarray, max_side: int = 720) -> PreprocessRe
         gray=gray,
         scale_factor=scale_factor,
         metrics=metrics,
+        histogram_vis_bgr=hist_vis,
     )

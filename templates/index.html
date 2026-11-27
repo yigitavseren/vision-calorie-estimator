@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Görüntü İşleme Tabanlı Yemek & Karma Tabak Kalori Analizi</title>
+  <title>Görüntü İşleme Tabanlı Yemek & 4-Bölmeli Tabldot Kalori Analizi</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>Yemek Tanıma & Karma Tabak (Tabldot) Kalori Analizi</h1>
-      <p class="subtitle">LAB-CLAHE Ön İşleme • Tabak/Tepsi Kalibrasyonu • Çoklu Bölge Segmentasyon + K-Means • SigLIP-2</p>
+      <h1>Yemek Tanıma & 4-Bölmeli Tabldot Kalori Analizi</h1>
+      <p class="subtitle">LAB-CLAHE + Histogram • HSV & Sobel Doku • 4-Bölüm İzole Analiz • SigLIP-2 + YOLO11</p>
     </div>
     <span class="badge" id="system-badge">Sistem Hazır</span>
   </header>
 
   <main class="container">
     <section class="panel controls-panel">
-      <h2>1. Yemek Fotoğrafı Yükle & Tabak/Tabldot Ayarları</h2>
+      <h2>1. Yemek Fotoğrafı Yükle & Analiz Modunu Seç</h2>
       <form id="analyze-form">
         <div class="upload-box" id="upload-box">
           <input type="file" id="image-input" name="image" accept="image/*" hidden />
           <div id="upload-empty">
             <button type="button" class="upload-select-btn" id="pick-file-btn">Fotoğraf Seç (Bilgisayardan Yükle)</button>
             <p id="file-label">veya yemekhane tepsisi / tabak fotoğrafını buraya sürükleyip bırakın</p>
-            <span class="hint">Tekli yemekler, karma tabaklar ve bölmeli yemekhane tabldotları desteklenir.</span>
+            <span class="hint">4 bölmeli yemekhane tabldotları, karma tabaklar ve tekli yemekler desteklenir.</span>
           </div>
           <div id="upload-preview-wrap" class="upload-preview-wrap hidden">
             <img id="upload-preview-img" alt="Yüklenen yemek önizlemesi" />
@@ -50,26 +50,37 @@
         </div>
         {% endif %}
 
+        <div class="mode-pills-bar">
+          <span class="field-label">Hızlı Analiz Modu:</span>
+          <div class="mode-pills" id="mode-pills">
+            <button type="button" class="mode-pill active" data-mode="four_zone">4 Bölmeli Tabldot (1.–4. Bölüm İzole)</button>
+            <button type="button" class="mode-pill" data-mode="auto">Otomatik Algıla</button>
+            <button type="button" class="mode-pill" data-mode="single">Tek Yemek Modu</button>
+            <button type="button" class="mode-pill" data-mode="multi">Serbest Çoklu Bölge</button>
+          </div>
+        </div>
+
         <div class="grid-4">
           <label class="field">
             <span>Analiz Modu</span>
             <select id="plate-mode" name="plate_mode">
-              <option value="auto" selected>Otomatik (Karma / Tekli)</option>
-              <option value="multi">Karma Tabak / Tabldot (Çoklu)</option>
+              <option value="four_zone" selected>4 Bölmeli Tabldot (1.-4. Bölüm İzole)</option>
+              <option value="auto">Otomatik (Tabak / Tabldot)</option>
+              <option value="multi">Karma Tabak (Serbest Çoklu Bölge)</option>
               <option value="single">Tek Yemek Modu</option>
             </select>
           </label>
           <label class="field">
             <span>Kap / Tabak Tipi</span>
             <select id="container-type" name="container_type">
-              <option value="auto" selected>Otomatik (Tabak / Tepsi)</option>
+              <option value="tray" selected>Yemekhane Tabldot / Tepsi (36 cm)</option>
+              <option value="auto">Otomatik (Tabak / Tepsi)</option>
               <option value="plate">Yuvarlak Tabak (26 cm)</option>
-              <option value="tray">Yemekhane Tabldot / Tepsi (36 cm)</option>
             </select>
           </label>
           <label class="field">
             <span>Referans Çap / Uzun Kenar (cm)</span>
-            <input type="number" id="plate-cm" name="plate_cm" value="26" min="12" max="55" step="1" />
+            <input type="number" id="plate-cm" name="plate_cm" value="36" min="12" max="55" step="1" />
           </label>
           <label class="field">
             <span>Kalınlık / Porsiyon Çarpanı</span>
@@ -87,7 +98,7 @@
     </section>
 
     <section id="loading-box" class="panel hidden">
-      <p>Görüntü işleme hattı ve çoklu bölge yapay zeka modeli çalışıyor...</p>
+      <p>Görüntü işleme hattı ve 4-bölümlü yapay zeka analizi çalışıyor...</p>
     </section>
 
     <section id="error-box" class="panel error-box hidden"></section>
@@ -118,13 +129,18 @@
         </div>
       </section>
 
+      <section class="panel hidden" id="zones-panel">
+        <h2>2. 4-Bölümlü Tabldot Adım Adım Analizi (1. – 4. Bölüm)</h2>
+        <div class="zones-grid" id="zones-grid"></div>
+      </section>
+
       <section class="panel" id="items-panel">
-        <h2>2. Tabakta Tespit Edilen Yemekler (Bölge Bazlı Döküm)</h2>
+        <h2>3. Tabakta Tespit Edilen Yemekler & Düzeltme Tablosu</h2>
         <div class="table-wrap">
           <table class="items-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th>Bölüm / #</th>
                 <th>Tespit Edilen Yemek</th>
                 <th>Güven</th>
                 <th>Alan (cm²)</th>
@@ -140,24 +156,46 @@
       </section>
 
       <section class="panel">
-        <h2>3. Fiziksel Kalibrasyon ve Matematiksel Hesaplama Dökümü</h2>
+        <h2>4. Fiziksel Kalibrasyon ve Matematiksel Hesaplama Dökümü</h2>
         <div class="metrics-grid" id="metrics-grid"></div>
         <div class="formula-box" id="formula-box"></div>
       </section>
 
       <section class="panel">
-        <h2>4. Görüntü İşleme Aşamaları (Adım Adım Görselleştirme)</h2>
-        <div class="visuals-grid">
-          <figure><img id="vis-original" alt="Orijinal" /><figcaption>1. Orijinal Görüntü</figcaption></figure>
-          <figure><img id="vis-preprocessed" alt="LAB CLAHE" /><figcaption>2. Bilateral + LAB CLAHE</figcaption></figure>
-          <figure><img id="vis-edges" alt="Canny Kenarlar" /><figcaption>3. Canny Kenar Tespiti</figcaption></figure>
-          <figure><img id="vis-calibration" alt="Tabak Kalibrasyonu" /><figcaption>4. Tabak / Tepsi Kalibrasyonu (px → cm)</figcaption></figure>
-          <figure><img id="vis-mask" alt="Segmentasyon Maskesi" /><figcaption>5. Çoklu Bölge Segmentasyon Maskesi</figcaption></figure>
-          <figure><img id="vis-contours" alt="Kontur ve Etiketler" /><figcaption>6. Tespit Edilen Yemekler & Kalori Etiketleri</figcaption></figure>
+        <h2>5. Kapsamlı Görüntü İşleme Laboratuvarı <small class="hint-inline">(Büyütmek için herhangi bir görsele tıklayın)</small></h2>
+
+        <div class="overview-compare">
+          <figure class="zoomable overview-fig">
+            <img id="vis-master-orig" alt="Orijinal Giriş" />
+            <figcaption>Genel Bakış — Orijinal Giriş Görüntüsü</figcaption>
+          </figure>
+          <figure class="zoomable overview-fig">
+            <img id="vis-master-final" alt="Final Sonuç Haritası" />
+            <figcaption>Genel Bakış — Tespit Edilen Bölmeler, Konturlar & Kalori Etiketleri</figcaption>
+          </figure>
+        </div>
+
+        <div class="visuals-grid visuals-10">
+          <figure class="zoomable"><img id="vis-original" alt="Orijinal" /><figcaption>1. Orijinal Görüntü</figcaption></figure>
+          <figure class="zoomable"><img id="vis-preprocessed" alt="LAB CLAHE" /><figcaption>2. Bilateral + LAB CLAHE</figcaption></figure>
+          <figure class="zoomable"><img id="vis-histogram" alt="CLAHE Histogram" /><figcaption>3. L-Kanalı Histogram (Ham vs CLAHE)</figcaption></figure>
+          <figure class="zoomable"><img id="vis-hsv" alt="HSV Doygunluk" /><figcaption>4. HSV Doygunluk Isı Haritası</figcaption></figure>
+          <figure class="zoomable"><img id="vis-sobel" alt="Sobel Doku" /><figcaption>5. Sobel Doku / Gradyan Haritası</figcaption></figure>
+          <figure class="zoomable"><img id="vis-edges" alt="Canny Kenarlar" /><figcaption>6. Canny Kenar Tespiti</figcaption></figure>
+          <figure class="zoomable"><img id="vis-calibration" alt="Kalibrasyon ve 4 Bölme" /><figcaption>7. Tabak / 4-Bölme Izgarası (px → cm)</figcaption></figure>
+          <figure class="zoomable"><img id="vis-seam" alt="Ayırıcı Enerji Profili" /><figcaption>8. Bölme Ayırıcı Enerji Profili (X & Y)</figcaption></figure>
+          <figure class="zoomable"><img id="vis-mask" alt="Segmentasyon Maskesi" /><figcaption>9. GrabCut + Morfoloji Maskesi</figcaption></figure>
+          <figure class="zoomable"><img id="vis-contours" alt="Kontur ve Etiketler" /><figcaption>10. Final Etiketli Yemekler & Kalori</figcaption></figure>
         </div>
       </section>
     </div>
   </main>
+
+  <div id="lightbox" class="lightbox hidden">
+    <span class="lightbox-close" id="lightbox-close">×</span>
+    <img id="lightbox-img" alt="Büyütülmüş görüntü" />
+    <p id="lightbox-caption"></p>
+  </div>
 
   <script>
     const ALL_FOODS = {{ foods_json | tojson }};
@@ -171,10 +209,15 @@
     const pickBtn = document.getElementById("pick-file-btn");
     const changeBtn = document.getElementById("change-file-btn");
     const containerSelect = document.getElementById("container-type");
+    const plateModeSelect = document.getElementById("plate-mode");
     const plateCmInput = document.getElementById("plate-cm");
+    const modePills = document.querySelectorAll(".mode-pill");
     const loadingBox = document.getElementById("loading-box");
     const errorBox = document.getElementById("error-box");
     const resultsArea = document.getElementById("results-area");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxCap = document.getElementById("lightbox-caption");
     let selectedDemo = "";
     let droppedFile = null;
     let lastResult = null;
@@ -183,10 +226,44 @@
       document.getElementById("system-badge").textContent = `${d.device.toUpperCase()} | ${d.model_mode}`;
     }).catch(() => {});
 
-    containerSelect.addEventListener("change", () => {
-      if (containerSelect.value === "tray") plateCmInput.value = 36;
-      else if (containerSelect.value === "plate") plateCmInput.value = 26;
+    function setMode(mode) {
+      plateModeSelect.value = mode;
+      modePills.forEach(p => p.classList.toggle("active", p.dataset.mode === mode));
+      if (mode === "four_zone") {
+        containerSelect.value = "tray";
+        plateCmInput.value = 36;
+      } else if (mode === "single") {
+        containerSelect.value = "plate";
+        plateCmInput.value = 26;
+      }
+    }
+
+    modePills.forEach(pill => {
+      pill.addEventListener("click", () => setMode(pill.dataset.mode));
     });
+
+    plateModeSelect.addEventListener("change", () => setMode(plateModeSelect.value));
+
+    containerSelect.addEventListener("change", () => {
+      if (containerSelect.value === "tray") {
+        plateCmInput.value = 36;
+        if (plateModeSelect.value === "auto") setMode("four_zone");
+      } else if (containerSelect.value === "plate") {
+        plateCmInput.value = 26;
+      }
+    });
+
+    document.querySelectorAll(".zoomable").forEach(fig => {
+      fig.addEventListener("click", () => {
+        const img = fig.querySelector("img");
+        if (!img || !img.src) return;
+        lightboxImg.src = img.src;
+        lightboxCap.textContent = fig.querySelector("figcaption").textContent;
+        lightbox.classList.remove("hidden");
+      });
+    });
+    document.getElementById("lightbox-close").addEventListener("click", () => lightbox.classList.add("hidden"));
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) lightbox.classList.add("hidden"); });
 
     function showSelectedFile(file) {
       if (!file) return;
@@ -228,9 +305,9 @@
         uploadEmpty.classList.add("hidden");
         previewWrap.classList.remove("hidden");
         if (selectedDemo.includes("tabldot")) {
-          document.getElementById("plate-mode").value = "multi";
-          containerSelect.value = "tray";
-          plateCmInput.value = 36;
+          setMode("four_zone");
+        } else {
+          setMode("single");
         }
         runAnalysis();
       });
@@ -253,7 +330,7 @@
       fd.append("plate_cm", plateCmInput.value);
       fd.append("manual_food", document.getElementById("manual-food").value);
       fd.append("portion_mult", document.getElementById("portion-mult").value);
-      fd.append("plate_mode", document.getElementById("plate-mode").value);
+      fd.append("plate_mode", plateModeSelect.value);
       fd.append("container_type", containerSelect.value);
 
       try {
@@ -282,15 +359,48 @@
       document.getElementById("res-fat").textContent = `${totals.fat_g} g`;
     }
 
+    function renderZoneCards(zones) {
+      const panel = document.getElementById("zones-panel");
+      const grid = document.getElementById("zones-grid");
+      if (!zones || zones.length === 0) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      grid.innerHTML = zones.map(z => {
+        const alts = (z.top_k || []).map(c => `${c.display_name_tr} (%${(c.confidence * 100).toFixed(0)})`).join(" • ");
+        return `
+          <div class="zone-card ${z.is_empty ? "zone-empty" : ""}">
+            <div class="zone-head">
+              <span><span class="color-dot" style="background:${z.color_hex}"></span><strong>${z.zone_title}</strong></span>
+              <span class="zone-pill">${z.is_empty ? "Boş" : `${z.estimated_kcal} kcal`}</span>
+            </div>
+            ${z.crop_b64 ? `<img src="${z.crop_b64}" alt="${z.zone_title}" class="zone-img" />` : ""}
+            <div class="zone-body">
+              <div class="zone-title">${z.display_name_tr}</div>
+              <div class="zone-meta">
+                ${z.is_empty
+                  ? `Doluluk: %${(z.fill_ratio * 100).toFixed(1)}`
+                  : `Güven: %${(z.confidence * 100).toFixed(1)} • ${z.estimated_grams} g • ${z.area_cm2} cm² • Doluluk: %${(z.fill_ratio * 100).toFixed(0)}`
+                }
+              </div>
+              ${alts ? `<div class="zone-alts">Adaylar: ${alts}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderItemsTable(items) {
       const tbody = document.getElementById("items-tbody");
       tbody.innerHTML = items.map((it, idx) => {
         const opts = ALL_FOODS.map(f =>
           `<option value="${f.key}" ${f.key === it.food_key ? "selected" : ""}>${f.name}</option>`
         ).join("");
+        const tag = it.zone_title ? it.zone_title : `#${idx + 1}`;
         return `
           <tr>
-            <td><span class="color-dot" style="background:${it.color_hex}"></span>#${idx + 1}</td>
+            <td><span class="color-dot" style="background:${it.color_hex}"></span>${tag}</td>
             <td><strong>${it.display_name_tr}</strong>${it.piece_count > 1 ? ` <small>(${it.piece_count} parça)</small>` : ""}</td>
             <td>${((it.confidence || 0) * 100).toFixed(1)}%</td>
             <td>${it.area_cm2} cm²</td>
@@ -333,12 +443,15 @@
       const prep = data.preprocessing.metrics;
 
       document.getElementById("res-kicker").textContent =
-        data.item_count > 1 ? `KARMA TABAK (${data.item_count} FARKLI YEMEK TESPİT EDİLDİ)` : "TANINAN YEMEK";
+        data.four_zone_used
+          ? `4-BÖLÜMLÜ TABLDOT ANALİZİ (${data.item_count} DOLU BÖLÜM)`
+          : (data.item_count > 1 ? `KARMA TABAK (${data.item_count} FARKLI YEMEK)` : "TANINAN YEMEK");
       document.getElementById("res-model-info").textContent =
         `${cls.model_mode} • İşlem süresi: ${data.elapsed_ms} ms` +
-        (calib.is_tray ? " • Yemekhane Tepsisi / Tabldot Modu" : "");
+        (calib.is_tray ? " • Tabldot / Tepsi Kalibrasyonu" : "");
 
       updateTotalsUI(totals);
+      renderZoneCards(data.zone_diagnostics);
       renderItemsTable(data.items);
 
       const topkEl = document.getElementById("topk-list");
@@ -346,7 +459,7 @@
         topkEl.innerHTML = data.items.map((it, i) => `
           <div class="topk-item">
             <div class="topk-head">
-              <span><span class="color-dot" style="background:${it.color_hex}"></span>#${i + 1} ${it.display_name_tr} <small>(${it.estimated_grams}g • ${it.estimated_kcal} kcal)</small></span>
+              <span><span class="color-dot" style="background:${it.color_hex}"></span>${it.zone_title || `#${i + 1}`} → ${it.display_name_tr} <small>(${it.estimated_grams}g • ${it.estimated_kcal} kcal)</small></span>
               <strong>${((it.confidence || 0) * 100).toFixed(1)}%</strong>
             </div>
             <div class="bar"><div class="bar-fill" style="width:${Math.min(100, (it.confidence || 0) * 100)}%; background:${it.color_hex}"></div></div>
@@ -376,18 +489,24 @@
       const primary = data.items[0];
       const f = primary.formula_breakdown;
       document.getElementById("formula-box").innerHTML = `
-        <strong>Örnek Hesaplama (#1 ${primary.display_name_tr}):</strong>
+        <strong>Örnek Hesaplama (${primary.zone_title || "#1"} ${primary.display_name_tr}):</strong>
         V = Alan (${f.area_cm2} cm²) × Yükseklik (${f.thickness_cm} cm) × Şekil (${f.shape_factor})
         → Kütle = V × Özkütle (${f.density_g_per_cm3} g/cm³) = <strong>${primary.estimated_grams} g</strong>
         → Enerji = (${primary.estimated_grams} / 100) × ${f.kcal_per_100g} kcal = <strong>${primary.estimated_kcal} kcal</strong>
-        ${data.item_count > 1 ? ` • <strong>Tüm tabaktaki ${data.item_count} öğe toplanarak ${totals.estimated_kcal} kcal hesaplandı.</strong>` : ""}
+        ${data.item_count > 1 ? ` • <strong>Tüm bölmeler toplanarak ${totals.estimated_kcal} kcal hesaplandı.</strong>` : ""}
       `;
 
       const v = data.visuals;
+      document.getElementById("vis-master-orig").src = v.original;
+      document.getElementById("vis-master-final").src = v.contours;
       document.getElementById("vis-original").src = v.original;
       document.getElementById("vis-preprocessed").src = v.preprocessed;
+      document.getElementById("vis-histogram").src = v.clahe_histogram;
+      document.getElementById("vis-hsv").src = v.hsv_heatmap;
+      document.getElementById("vis-sobel").src = v.sobel_texture;
       document.getElementById("vis-edges").src = v.edges;
       document.getElementById("vis-calibration").src = v.calibration;
+      document.getElementById("vis-seam").src = v.seam_profile;
       document.getElementById("vis-mask").src = v.segmentation_mask;
       document.getElementById("vis-contours").src = v.contours;
 

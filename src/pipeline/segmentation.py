@@ -18,10 +18,10 @@ import numpy as np
 
 COCO_FOOD_IDS = {
     45: ("bowl", "generic_meal"),
-    46: ("banana", "fruit_plate"),
-    47: ("apple", "fruit_plate"),
+    46: ("banana", "muz"),
+    47: ("apple", "elma"),
     48: ("sandwich", "sandwich"),
-    49: ("orange", "fruit_plate"),
+    49: ("orange", "portakal"),
     50: ("broccoli", "caesar_salad"),
     51: ("carrot", "caesar_salad"),
     52: ("hot dog", "hot_dog"),
@@ -68,6 +68,21 @@ class FoodRegion:
 
 
 @dataclass
+class CompartmentZone:
+    """4 bölmeli tabldot / karma tabaktaki her bir izole bölme."""
+
+    zone_id: int
+    zone_title: str
+    bbox: tuple[int, int, int, int]  # (x, y, w, h)
+    food_mask: np.ndarray = field(repr=False)
+    crop_bgr: np.ndarray = field(repr=False)
+    area_px: int
+    area_cm2: float
+    fill_ratio: float
+    is_empty: bool
+
+
+@dataclass
 class SegmentationResult:
     """Segmentasyon çıktıları ve görselleştirmeleri."""
 
@@ -82,6 +97,8 @@ class SegmentationResult:
     yolo_detections: list[dict] = field(default_factory=list)
     mask_overlay_bgr: np.ndarray = field(default_factory=lambda: np.zeros((1, 1, 3), dtype=np.uint8))
     contour_vis_bgr: np.ndarray = field(default_factory=lambda: np.zeros((1, 1, 3), dtype=np.uint8))
+    hsv_heatmap_bgr: np.ndarray = field(default_factory=lambda: np.zeros((1, 1, 3), dtype=np.uint8))
+    sobel_texture_bgr: np.ndarray = field(default_factory=lambda: np.zeros((1, 1, 3), dtype=np.uint8))
 
 
 def _classical_food_mask(
@@ -489,6 +506,14 @@ def segment_food(
         x, y, bw, bh = reg.bbox
         cv2.rectangle(contour_vis, (x, y), (x + bw, y + bh), color, 1)
 
+    # HSV doygunluk ve Sobel doku haritaları (kapsamlı görüntü işleme görünümü için)
+    hsv_heatmap = cv2.applyColorMap(hsv[:, :, 1], cv2.COLORMAP_TURBO)
+    l_ch = lab[:, :, 0]
+    gx = cv2.Sobel(l_ch, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(l_ch, cv2.CV_32F, 0, 1, ksize=3)
+    grad_norm = cv2.normalize(cv2.magnitude(gx, gy), None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    sobel_texture = cv2.applyColorMap(grad_norm, cv2.COLORMAP_INFERNO)
+
     return SegmentationResult(
         food_mask=cleaned_mask,
         total_area_px=total_area_px,
@@ -501,4 +526,152 @@ def segment_food(
         yolo_detections=yolo_food_dets,
         mask_overlay_bgr=mask_overlay,
         contour_vis_bgr=contour_vis,
+        hsv_heatmap_bgr=hsv_heatmap,
+        sobel_texture_bgr=sobel_texture,
     )
+
+
+def _draw_seam_profile(col_energy: np.ndarray, row_energy: np.ndarray, best_cx: int, best_ry: int) -> np.ndarray:
+    """4-Bölüm ayraç çizgilerinin (split_x, split_y) minimum-enerji eğrisini görselleştirir."""
+    w, h = 480, 260
+    canvas = np.full((h, w, 3), (22, 27, 42), dtype=np.uint8)
+    for gy in (55, 110, 165, 215):
+        cv2.line(canvas, (20, gy), (w - 15, gy), (42, 52, 74), 1)
+
+    def _plot(arr: np.ndarray, color: tuple[int, int, int], best_idx: int):
+        if len(arr) < 2:
+            return
+        mn, mx = float(arr.min()), float(arr.max())
+        rng = max(1e-5, mx - mn)
+        pts = []
+        for i, val in enumerate(arr):
+            x = 20 + int((i / max(1, len(arr) - 1)) * (w - 40))
+            y = h - 32 - int(((float(val) - mn) / rng) * (h - 72))
+            pts.append((x, y))
+        cv2.polylines(canvas, [np.array(pts, np.int32)], False, color, 2, cv2.LINE_AA)
+        bx = 20 + int((best_idx / max(1, len(arr) - 1)) * (w - 40))
+        cv2.line(canvas, (bx, 34), (bx, h - 28), color, 1, cv2.LINE_AA)
+
+    _plot(col_energy, (56, 189, 248), best_cx)
+    _plot(row_energy, (250, 204, 21), best_ry)
+    cv2.putText(canvas, "Bolme Ayirici Enerji Profili: X (Mavi) & Y (Sari)", (16, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (230, 236, 245), 1, cv2.LINE_AA)
+    cv2.putText(canvas, "Minimum enerji noktalari ayirici cizgiyi belirler", (16, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.39, (148, 163, 184), 1, cv2.LINE_AA)
+    return canvas
+
+
+def segment_four_compartments(
+    enhanced_bgr: np.ndarray,
+    lab: np.ndarray,
+    hsv: np.ndarray,
+    plate_mask: np.ndarray,
+    global_food_mask: np.ndarray,
+    cm2_per_px2: float,
+) -> tuple[list[CompartmentZone], np.ndarray, np.ndarray]:
+    """Tabağı/tepsiyi minimum-enerji ayraç çizgileriyle 4 bağımsız bölmeye ayırır.
+
+    Her bölmenin içinde yerel renk/doku segmentasyonu çalıştırarak
+    diğer bölmelerdeki yemeklerin eşik değerini ve sınıflandırmayı bozmasını engeller.
+    """
+    h, w = plate_mask.shape
+    ys, xs = np.where(plate_mask > 0)
+    if len(xs) == 0:
+        tx1, ty1, tx2, ty2 = 0, 0, w, h
+    else:
+        tx1, ty1, tx2, ty2 = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+    tw = max(40, tx2 - tx1)
+    th = max(40, ty2 - ty1)
+
+    # Ayraç çizgisi enerjisi: düşük yemek doluluğu + düşük doygunluklu bölme kenarı ödülü
+    fg_bin = (global_food_mask > 0).astype(np.float32)
+    low_sat = (hsv[:, :, 1] <= 42).astype(np.float32)
+    edges = (cv2.Canny(cv2.cvtColor(enhanced_bgr, cv2.COLOR_BGR2GRAY), 40, 120) > 0).astype(np.float32)
+    divider_cue = low_sat * (0.4 + 0.6 * edges)
+
+    vx_start, vx_end = tx1 + int(tw * 0.36), tx1 + int(tw * 0.64)
+    hy_start, hy_end = ty1 + int(th * 0.36), ty1 + int(th * 0.64)
+
+    # Dikey ve yatay projeksiyon profilleri üzerinden en temiz bölme çizgisini bul
+    col_fg = fg_bin[ty1:ty2, vx_start:vx_end].mean(axis=0)
+    col_div = divider_cue[ty1:ty2, vx_start:vx_end].mean(axis=0)
+    col_center_bias = np.abs(np.linspace(-1.0, 1.0, max(1, vx_end - vx_start))) * 0.08
+    col_energy = col_fg - 0.35 * col_div + col_center_bias
+    best_cx = int(np.argmin(col_energy))
+    split_x = vx_start + best_cx
+
+    row_fg = fg_bin[hy_start:hy_end, tx1:tx2].mean(axis=1)
+    row_div = divider_cue[hy_start:hy_end, tx1:tx2].mean(axis=1)
+    row_center_bias = np.abs(np.linspace(-1.0, 1.0, max(1, hy_end - hy_start))) * 0.08
+    row_energy = row_fg - 0.35 * row_div + row_center_bias
+    best_ry = int(np.argmin(row_energy))
+    split_y = hy_start + best_ry
+    profile_vis = _draw_seam_profile(col_energy, row_energy, best_cx, best_ry)
+
+    specs = [
+        (1, "1. Bölüm (Sol Üst)", (tx1, ty1, split_x, split_y)),
+        (2, "2. Bölüm (Sağ Üst)", (split_x, ty1, tx2, split_y)),
+        (3, "3. Bölüm (Sol Alt)", (tx1, split_y, split_x, ty2)),
+        (4, "4. Bölüm (Sağ Alt)", (split_x, split_y, tx2, ty2)),
+    ]
+
+    zones: list[CompartmentZone] = []
+    grid_vis = enhanced_bgr.copy()
+    cv2.rectangle(grid_vis, (tx1, ty1), (tx2, ty2), (56, 189, 248), 2)
+    cv2.line(grid_vis, (split_x, ty1), (split_x, ty2), (250, 204, 21), 3)
+    cv2.line(grid_vis, (tx1, split_y), (tx2, split_y), (250, 204, 21), 3)
+
+    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    k9 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+
+    for zid, title, (x1, y1, x2, y2) in specs:
+        zw, zh = max(1, x2 - x1), max(1, y2 - y1)
+        # Bölme çerçevesini %3 içeriden al ki bölme kenarları kırpıma sızmasın
+        pad_x = max(2, int(zw * 0.03))
+        pad_y = max(2, int(zh * 0.03))
+        cx1, cy1 = min(x2 - 4, x1 + pad_x), min(y2 - 4, y1 + pad_y)
+        cx2, cy2 = max(cx1 + 4, x2 - pad_x), max(cy1 + 4, y2 - pad_y)
+
+        zone_mask_full = np.zeros((h, w), dtype=np.uint8)
+        cv2.rectangle(zone_mask_full, (cx1, cy1), (cx2, cy2), 255, -1)
+        zone_mask_full = cv2.bitwise_and(zone_mask_full, plate_mask)
+        zone_plate_px = max(1, int(np.sum(zone_mask_full > 0)))
+
+        # Bölme içi yerel segmentasyon + global maske birleşimi
+        local_fg = _classical_food_mask(enhanced_bgr, lab, hsv, zone_mask_full, is_tray=True)
+        global_in_zone = cv2.bitwise_and(global_food_mask, zone_mask_full)
+        combined = cv2.bitwise_or(local_fg, global_in_zone)
+        combined = cv2.morphologyEx(combined, cv2.MORPH_OPEN, k5)
+        combined = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, k9)
+
+        area_px = int(np.sum(combined > 0))
+        fill_ratio = area_px / float(zone_plate_px)
+        is_empty = fill_ratio < 0.08 or area_px < 250
+
+        crop = enhanced_bgr[cy1:cy2, cx1:cx2].copy()
+        zones.append(
+            CompartmentZone(
+                zone_id=zid,
+                zone_title=title,
+                bbox=(cx1, cy1, cx2 - cx1, cy2 - cy1),
+                food_mask=combined,
+                crop_bgr=crop,
+                area_px=area_px,
+                area_cm2=round(area_px * cm2_per_px2, 2),
+                fill_ratio=round(fill_ratio, 3),
+                is_empty=is_empty,
+            )
+        )
+
+        color = REGION_PALETTE_BGR[(zid - 1) % len(REGION_PALETTE_BGR)]
+        cv2.putText(
+            grid_vis,
+            f"Bolum {zid}",
+            (cx1 + 8, cy1 + 26),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.68,
+            color,
+            2,
+            cv2.LINE_AA,
+        )
+
+    return zones, grid_vis, profile_vis

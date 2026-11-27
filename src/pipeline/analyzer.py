@@ -16,6 +16,7 @@ from src.pipeline.segmentation import (
     REGION_PALETTE_HEX,
     render_labeled_regions,
     segment_food,
+    segment_four_compartments,
 )
 from src.pipeline.classifier import ClassificationResult, FoodClassifier, PredictionCandidate
 from src.pipeline.calorie_estimator import CalorieEstimator
@@ -143,7 +144,7 @@ class FoodAnalysisPipeline:
             container_type=container_type,
         )
 
-        multi_food = plate_mode in ("auto", "multi") and not (manual_food_key and manual_food_key != "auto")
+        multi_food = plate_mode in ("auto", "multi", "four_zone") and not (manual_food_key and manual_food_key != "auto")
 
         # 3. Segmentasyon (bölmeli tabldot + dokunan yemekler için K-Means adayları)
         seg = segment_food(
@@ -157,10 +158,27 @@ class FoodAnalysisPipeline:
             multi_food=multi_food,
         )
 
-        # 4. Sınıflandırma (Tekli veya Karma Çoklu Bölge)
+        # Auto modda dikdörtgen tepsi varsa VEYA tabakta >= 2 belirgin yemek bölgesi ayrılmışsa otomatik 4-Bölüm moduna geç
+        dominant_ratio = (
+            max(r.area_px for r in seg.regions) / max(1, seg.total_area_px)
+            if seg.regions
+            else 1.0
+        )
+        use_four_zone = (
+            not (manual_food_key and manual_food_key != "auto")
+            and (
+                plate_mode == "four_zone"
+                or (plate_mode == "auto" and (calib.is_tray or (len(seg.regions) >= 2 and dominant_ratio < 0.68)))
+            )
+        )
+
+        # 4. Sınıflandırma (Tekli, 4-Bölümlü Tabldot veya Çoklu Bölge)
         is_manual = bool(manual_food_key and manual_food_key != "auto")
         multi_food_used = False
         items: list[dict] = []
+        zone_diagnostics: list[dict] = []
+        zone_grid_bgr: np.ndarray | None = None
+        seam_profile_bgr: np.ndarray | None = None
 
         if is_manual or plate_mode == "single":
             cls_res = self.classifier.predict(
@@ -198,18 +216,149 @@ class FoodAnalysisPipeline:
                 }
             )
             items = [item]
+        elif use_four_zone:
+            zones, zone_grid_bgr, seam_profile_bgr = segment_four_compartments(
+                enhanced_bgr=prep.enhanced_bgr,
+                lab=prep.lab,
+                hsv=prep.hsv,
+                plate_mask=calib.plate_mask,
+                global_food_mask=seg.food_mask,
+                cm2_per_px2=calib.cm2_per_px2,
+            )
+            td_dets = self.tabldot_detector.detect(prep.original_bgr, conf=0.25) if self.tabldot_detector.available else []
+
+            for z in zones:
+                zx, zy, zw, zh = z.bbox
+                local_mask = z.food_mask[zy:zy + zh, zx:zx + zw]
+                # Bölme önizlemesi (konturlu kırpım)
+                z_vis = z.crop_bgr.copy()
+                z_tint = np.zeros_like(z_vis)
+                z_tint[:, :] = (46, 204, 113)
+                lm_bool = local_mask > 0
+                if np.any(lm_bool):
+                    z_vis[lm_bool] = cv2.addWeighted(z_vis, 0.58, z_tint, 0.42, 0)[lm_bool]
+
+                if z.is_empty:
+                    zone_diagnostics.append(
+                        {
+                            "zone_id": z.zone_id,
+                            "zone_title": z.zone_title,
+                            "is_empty": True,
+                            "display_name_tr": "Boş Bölme",
+                            "confidence": 1.0,
+                            "fill_ratio": z.fill_ratio,
+                            "area_cm2": 0.0,
+                            "estimated_grams": 0.0,
+                            "estimated_kcal": 0,
+                            "top_k": [],
+                            "color_hex": "#64748b",
+                            "crop_b64": _encode_bgr_to_base64_jpeg(z_vis) if include_visuals else "",
+                        }
+                    )
+                    continue
+
+                # Her bölmeyi izole tekil yemek gibi sınıflandır (diğer bölmeler sızmaz)
+                z_cls = self.classifier.predict(
+                    image_bgr=z.crop_bgr,
+                    food_mask=local_mask,
+                    plate_mask=local_mask,
+                    top_k=3,
+                )
+
+                # Yüksek güvenli YOLO11s tabldot kutusu bu bölmenin içindeyse özel durumları (su/ayran/ekmek/pilav) yakala
+                matched_td = []
+                for det in td_dets:
+                    dx, dy, dw, dh = det.bbox
+                    dcx, dcy = dx + dw // 2, dy + dh // 2
+                    if zx <= dcx <= zx + zw and zy <= dcy <= zy + zh and det.confidence >= 0.65:
+                        matched_td.append(det)
+                if matched_td:
+                    best_td = matched_td[0]
+                    if best_td.db_key in ("su", "ayran", "ekmek", "link", "pirinc_pilavi", "mercimek_corbasi") and best_td.confidence >= 0.72:
+                        tr_name = self.estimator.db.get(best_td.db_key, {}).get("display_name_tr", best_td.raw_class)
+                        td_cand = PredictionCandidate(
+                            food_key=best_td.db_key,
+                            display_name_tr=tr_name,
+                            confidence=best_td.confidence,
+                            raw_label=f"YOLO11s:{best_td.raw_class}",
+                        )
+                        z_cls = ClassificationResult(
+                            top_prediction=td_cand,
+                            top_k=[td_cand] + [c for c in z_cls.top_k if c.food_key != best_td.db_key][:2],
+                            model_mode="4-Bölüm (SigLIP-2 + YOLO11s)",
+                            device=str(self.classifier.device),
+                        )
+
+                top = z_cls.top_prediction
+                cal = self.estimator.estimate(
+                    food_key=top.food_key,
+                    area_cm2=z.area_cm2,
+                    plate_detected=calib.plate_detected,
+                    classification_confidence=top.confidence,
+                    portion_multiplier=portion_multiplier,
+                )
+                color_hex = REGION_PALETTE_HEX[(z.zone_id - 1) % len(REGION_PALETTE_HEX)]
+                item = asdict(cal)
+                item.update(
+                    {
+                        "zone_id": z.zone_id,
+                        "zone_title": z.zone_title,
+                        "fill_ratio": z.fill_ratio,
+                        "confidence": top.confidence,
+                        "piece_count": 1,
+                        "area_px": z.area_px,
+                        "bbox": z.bbox,
+                        "top_k": [asdict(c) for c in z_cls.top_k],
+                        "color_hex": color_hex,
+                        "_mask": z.food_mask,
+                    }
+                )
+                items.append(item)
+                zone_diagnostics.append(
+                    {
+                        "zone_id": z.zone_id,
+                        "zone_title": z.zone_title,
+                        "is_empty": False,
+                        "display_name_tr": cal.display_name_tr,
+                        "confidence": top.confidence,
+                        "fill_ratio": z.fill_ratio,
+                        "area_cm2": cal.area_cm2,
+                        "estimated_grams": cal.estimated_grams,
+                        "estimated_kcal": cal.estimated_kcal,
+                        "top_k": [asdict(c) for c in z_cls.top_k],
+                        "color_hex": color_hex,
+                        "crop_b64": _encode_bgr_to_base64_jpeg(z_vis) if include_visuals else "",
+                    }
+                )
+
+            if not items:
+                # Tüm bölmeler boş eşiğinde kaldıysa genel tam kare fallback
+                cls_res = self.classifier.predict(prep.enhanced_bgr, food_mask=seg.food_mask, plate_mask=calib.plate_mask, top_k=3)
+            else:
+                multi_food_used = len(items) >= 2
+                cls_res = ClassificationResult(
+                    top_prediction=PredictionCandidate(
+                        food_key=items[0]["food_key"],
+                        display_name_tr=items[0]["display_name_tr"],
+                        confidence=items[0]["confidence"],
+                        raw_label=items[0]["zone_title"],
+                    ),
+                    top_k=[PredictionCandidate(**c) for c in items[0]["top_k"]],
+                    model_mode="4-Bölüm İzole Analiz (SigLIP-2 + YOLO11s)",
+                    device=str(self.classifier.device),
+                )
         else:
             # Öncelik: Özel eğitilmiş 40 sınıflı Türk Tabldot YOLO11s modeli (varsa)
             td_dets = []
             if self.tabldot_detector.available and (calib.is_tray or plate_mode in ("auto", "multi")):
                 td_dets = self.tabldot_detector.detect(prep.original_bgr, conf=0.22)
 
-            # Çoklu kase/bölme zaten bulunmuşsa tekil bir YOLO11s kutusunun çoklu tespiti ezmesine izin verme
+            # Çoklu kase/bölme zaten bulunmuşsa veya tekil renkli tabak varsa gri-tonlamalı YOLO11s'nin tek başına ezmesine izin verme
             use_td = bool(
                 td_dets
                 and (
                     len(td_dets) >= 2
-                    or (len(seg.regions) <= 1 and td_dets[0].confidence >= 0.62)
+                    or (calib.is_tray and len(seg.regions) <= 1 and td_dets[0].confidence >= 0.62)
                 )
             )
             if use_td:
@@ -287,39 +436,10 @@ class FoodAnalysisPipeline:
                 ][:6]
                 if not significant:
                     significant = seg.regions[:1]
-                batch_cls = self.classifier.predict_regions_batch(
-                    prep.enhanced_bgr,
-                    [r.mask for r in significant],
-                    top_k=3,
-                )
-                items = self._merge_classified_regions(
-                    significant,
-                    batch_cls,
-                    plate_detected=calib.plate_detected,
-                    portion_multiplier=portion_multiplier,
-                )
-                multi_food_used = len(items) >= 2
-                cls_res = batch_cls[0]
-            # Durum B: Tek birleşik bölge ama K-Means birbirine değen farklı renkli yemekler buldu
-            elif len(seg.kmeans_split_candidates) >= 2:
-                batch_cls = self.classifier.predict_regions_batch(
-                    prep.enhanced_bgr,
-                    [r.mask for r in seg.kmeans_split_candidates],
-                    top_k=3,
-                )
-                split_items = self._merge_classified_regions(
-                    seg.kmeans_split_candidates,
-                    batch_cls,
-                    plate_detected=calib.plate_detected,
-                    portion_multiplier=portion_multiplier,
-                )
-                confident_distinct = [it for it in split_items if it["confidence"] >= 0.22]
-                if len(split_items) >= 2 and (plate_mode == "multi" or len(confident_distinct) >= 2):
-                    items = split_items
-                    multi_food_used = True
-                    cls_res = batch_cls[0]
-                else:
-                    # Tek yemekmiş -> aşırı bölmeyi iptal et, tam tabak tahminine dön
+
+                # Yuvarlak tabakta auto moddayken ana bölge %70+ yer kaplıyorsa (ör. çorba+limon, iskender+biber) garnitürü ayırma
+                dominant_ratio = significant[0].area_px / max(1, seg.total_area_px)
+                if plate_mode == "auto" and not calib.is_tray and dominant_ratio >= 0.70:
                     cls_res = self.classifier.predict(
                         image_bgr=prep.enhanced_bgr,
                         food_mask=seg.food_mask,
@@ -327,6 +447,51 @@ class FoodAnalysisPipeline:
                         yolo_detections=seg.yolo_detections,
                         top_k=3,
                     )
+                else:
+                    batch_cls = self.classifier.predict_regions_batch(
+                        prep.enhanced_bgr,
+                        [r.mask for r in significant],
+                        top_k=3,
+                    )
+                    items = self._merge_classified_regions(
+                        significant,
+                        batch_cls,
+                        plate_detected=calib.plate_detected,
+                        portion_multiplier=portion_multiplier,
+                    )
+                    multi_food_used = len(items) >= 2
+                    cls_res = batch_cls[0]
+            # Durum B: Tek birleşik bölge ama K-Means birbirine değen farklı renkli yemekler buldu
+            elif len(seg.kmeans_split_candidates) >= 2:
+                whole_cls = self.classifier.predict(
+                    image_bgr=prep.enhanced_bgr,
+                    food_mask=seg.food_mask,
+                    plate_mask=calib.plate_mask,
+                    yolo_detections=seg.yolo_detections,
+                    top_k=3,
+                )
+                # Auto modda tam tabak zaten yüksek güvenli tekil yemekse (Pizza, Lahmacun vb.) K-Means ile bölme
+                if plate_mode == "auto" and not calib.is_tray and whole_cls.top_prediction.confidence >= 0.52:
+                    cls_res = whole_cls
+                else:
+                    batch_cls = self.classifier.predict_regions_batch(
+                        prep.enhanced_bgr,
+                        [r.mask for r in seg.kmeans_split_candidates],
+                        top_k=3,
+                    )
+                    split_items = self._merge_classified_regions(
+                        seg.kmeans_split_candidates,
+                        batch_cls,
+                        plate_detected=calib.plate_detected,
+                        portion_multiplier=portion_multiplier,
+                    )
+                    confident_distinct = [it for it in split_items if it["confidence"] >= 0.25]
+                    if len(split_items) >= 2 and (plate_mode == "multi" or len(confident_distinct) >= 2):
+                        items = split_items
+                        multi_food_used = True
+                        cls_res = batch_cls[0]
+                    else:
+                        cls_res = whole_cls
             else:
                 cls_res = self.classifier.predict(
                     image_bgr=prep.enhanced_bgr,
@@ -420,6 +585,8 @@ class FoodAnalysisPipeline:
         result = {
             "elapsed_ms": elapsed_ms,
             "multi_food_detected": multi_food_used,
+            "four_zone_used": bool(zone_diagnostics),
+            "zone_diagnostics": zone_diagnostics,
             "item_count": len(items),
             "items": items,
             "totals": {
@@ -468,11 +635,24 @@ class FoodAnalysisPipeline:
         }
 
         if include_visuals:
+            if seam_profile_bgr is None:
+                _, _, seam_profile_bgr = segment_four_compartments(
+                    enhanced_bgr=prep.enhanced_bgr,
+                    lab=prep.lab,
+                    hsv=prep.hsv,
+                    plate_mask=calib.plate_mask,
+                    global_food_mask=seg.food_mask,
+                    cm2_per_px2=calib.cm2_per_px2,
+                )
             result["visuals"] = {
                 "original": _encode_bgr_to_base64_jpeg(prep.original_bgr),
                 "preprocessed": _encode_bgr_to_base64_jpeg(prep.enhanced_bgr),
+                "clahe_histogram": _encode_bgr_to_base64_jpeg(prep.histogram_vis_bgr),
+                "hsv_heatmap": _encode_bgr_to_base64_jpeg(seg.hsv_heatmap_bgr),
+                "sobel_texture": _encode_bgr_to_base64_jpeg(seg.sobel_texture_bgr),
                 "edges": _encode_bgr_to_base64_jpeg(calib.edges_vis),
-                "calibration": _encode_bgr_to_base64_jpeg(calib.overlay_bgr),
+                "calibration": _encode_bgr_to_base64_jpeg(zone_grid_bgr if zone_grid_bgr is not None else calib.overlay_bgr),
+                "seam_profile": _encode_bgr_to_base64_jpeg(seam_profile_bgr),
                 "segmentation_mask": _encode_bgr_to_base64_jpeg(mask_overlay_bgr),
                 "contours": _encode_bgr_to_base64_jpeg(contour_vis_bgr),
             }

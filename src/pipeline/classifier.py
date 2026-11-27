@@ -67,6 +67,9 @@ class FoodClassifier:
         self.clip_preprocess = None
         self.clip_keys: list[str] = []
         self.clip_text_features: torch.Tensor | None = None
+        self.adapter_indices: list[int] = []
+        self.adapter_clip_idx: list[int] = []
+        self.adapter_weights: torch.Tensor | None = None
         self.fallback_model: nn.Module | None = None
         self.fallback_categories: list[str] = []
 
@@ -111,6 +114,9 @@ class FoodClassifier:
             self.clip_model = model
             self.clip_preprocess = preprocess
             self._build_or_load_text_features(tokenizer)
+            self._load_menu_adapter()
+            if self.adapter_weights is not None:
+                return f"SigLIP-2 + Menü Adaptörü ({len(self.clip_keys)} yemek, {len(self.adapter_clip_idx)} eğitilmiş)"
             return f"SigLIP-2 ({len(self.clip_keys)} yemek sınıfı)"
         except Exception as exc:
             print(f"[Uyarı] SigLIP-2 yüklenemedi ({exc}), ConvNeXt-Tiny yedeğine geçiliyor.")
@@ -173,6 +179,101 @@ class FoodClassifier:
             },
             cache_file,
         )
+
+    def _load_menu_adapter(self) -> None:
+        """Varsa Ekim menüsü görselleriyle eğitilmiş görsel prototip adaptörünü yükler."""
+        adapter_file = self.models_dir / "siglip2_menu_adapter.pt"
+        if not adapter_file.exists():
+            return
+        try:
+            ckpt = torch.load(adapter_file, map_location=self.device, weights_only=False)
+            if ckpt.get("model_name") != self.SIGLIP_MODEL_NAME:
+                return
+            classes = ckpt["classes"]
+            weights = ckpt["weights"].to(self.device)
+            ad_idx, cl_idx = [], []
+            for i, cname in enumerate(classes):
+                if cname in self.clip_keys:
+                    ad_idx.append(i)
+                    cl_idx.append(self.clip_keys.index(cname))
+            if cl_idx:
+                self.adapter_indices = ad_idx
+                self.adapter_clip_idx = cl_idx
+                self.adapter_weights = weights[ad_idx]
+        except Exception:
+            self.adapter_weights = None
+
+    def _compute_fused_logits(self, img_feat: torch.Tensor) -> tuple[np.ndarray, torch.Tensor]:
+        """Metin ve görsel adaptör benzerliklerini ölçek-uyumlu (bounded residual) olarak birleştirir."""
+        sims = (img_feat @ self.clip_text_features.T).cpu().numpy()
+        logit_scale = float(self.clip_model.logit_scale.exp().item())
+        logits = torch.from_numpy(sims * logit_scale).float()
+
+        if self.adapter_weights is not None and self.adapter_clip_idx:
+            vis_sims = (img_feat @ self.adapter_weights.T).float()
+            vis_probs = torch.softmax(vis_sims * 22.0, dim=-1)
+            # Modality-gap şişmesini önlemek için yalnızca sınırlı (+2.8) olasılık desteği ekle
+            for j, cidx in enumerate(self.adapter_clip_idx):
+                logits[cidx] = logits[cidx] + 2.8 * vis_probs[j]
+
+        return sims, logits
+
+    def _apply_cv_feature_priors(
+        self,
+        logits: torch.Tensor,
+        image_bgr: np.ndarray,
+        food_mask: np.ndarray | None,
+    ) -> torch.Tensor:
+        """Görsel olarak çok yakın çiftleri (Cacık/Yayla, Mercimek/Ezogelin) klasik CV öznitelikleriyle ayırır."""
+        if not self.clip_keys:
+            return logits
+
+        roi = image_bgr
+        mask = food_mask
+        if mask is None or np.sum(mask > 0) < 200:
+            h, w = roi.shape[:2]
+            mask = np.zeros((h, w), dtype=np.uint8)
+            cv2.rectangle(mask, (int(w * 0.15), int(h * 0.15)), (int(w * 0.85), int(h * 0.85)), 255, -1)
+
+        # Kase/bölme kenarını dışlamak için iç bölgeyi hafifçe aşındır
+        inner = cv2.erode(mask, np.ones((11, 11), np.uint8))
+        if np.sum(inner > 0) < 150:
+            inner = mask
+        inner_bool = inner > 0
+
+        # 1) Yeşil salatalık oranı (HSV): Cacık vs Yayla Çorbası ayrımı
+        if "cacik" in self.clip_keys and "yayla_corbasi" in self.clip_keys:
+            c_idx = self.clip_keys.index("cacik")
+            y_idx = self.clip_keys.index("yayla_corbasi")
+            # Yalnızca ikisi de üst adaylardaysa devreye gir
+            if max(float(logits[c_idx]), float(logits[y_idx])) >= float(logits.max()) - 3.5:
+                hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+                green_px = (hsv[:, :, 0] >= 32) & (hsv[:, :, 0] <= 90) & (hsv[:, :, 1] >= 36) & (hsv[:, :, 2] >= 40)
+                green_ratio = float(np.sum(green_px & inner_bool)) / max(1, int(np.sum(inner_bool)))
+                if green_ratio >= 0.045:
+                    logits[c_idx] = logits[c_idx] + 1.8
+                    logits[y_idx] = logits[y_idx] - 0.8
+                elif green_ratio < 0.020:
+                    logits[y_idx] = logits[y_idx] + 1.3
+                    logits[c_idx] = logits[c_idx] - 0.5
+
+        # 2) İç doku yoğunluğu + LAB kırmızılığı: Sarı pürüzsüz Mercimek vs Kırmızı taneli Ezogelin ayrımı
+        if "mercimek_corbasi" in self.clip_keys and "ezogelin_corbasi" in self.clip_keys:
+            m_idx = self.clip_keys.index("mercimek_corbasi")
+            e_idx = self.clip_keys.index("ezogelin_corbasi")
+            if max(float(logits[m_idx]), float(logits[e_idx])) >= float(logits.max()) - 4.0:
+                gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+                lab_a = cv2.cvtColor(roi, cv2.COLOR_BGR2LAB)[:, :, 1]
+                mean_a = float(np.mean(lab_a[inner_bool]))  # >128 kırmızıya kayar (OpenCV LAB a* orta=128)
+                lap = np.abs(cv2.Laplacian(gray, cv2.CV_32F, ksize=3))
+                lap_mean = float(np.mean(lap[inner_bool]))
+                if lap_mean >= 15.0 and mean_a >= 143.0:
+                    logits[e_idx] = logits[e_idx] + 2.6
+                elif lap_mean < 14.0 or mean_a < 138.0:
+                    logits[m_idx] = logits[m_idx] + 1.8
+                    logits[e_idx] = logits[e_idx] - 0.8
+
+        return logits
 
     def _resolve_db_key(self, raw_class: str) -> str:
         norm = raw_class.strip().lower().replace(" ", "_")
@@ -261,9 +362,8 @@ class FoodClassifier:
                 dim=-1,
             )
 
-            sims = (combined_feat @ self.clip_text_features.T).cpu().numpy()
-            logit_scale = float(self.clip_model.logit_scale.exp().item())
-            logits = torch.from_numpy(sims * logit_scale)
+            sims, logits = self._compute_fused_logits(combined_feat)
+            logits = self._apply_cv_feature_priors(logits, image_bgr, food_mask)
 
             if yolo_detections:
                 for det in yolo_detections:
@@ -317,8 +417,8 @@ class FoodClassifier:
                 f_tight = feats[2 * i + 1]
                 # Komşu yemek sızıntısını engellemek için maskelenmiş kırpmaya %75 ağırlık ver
                 comb = F.normalize(0.75 * f_masked + 0.25 * f_tight, dim=-1)
-                sims = (comb @ self.clip_text_features.T).cpu().numpy()
-                probs = torch.softmax(torch.from_numpy(sims * logit_scale), dim=-1).numpy()
+                sims, logits = self._compute_fused_logits(comb)
+                probs = torch.softmax(logits, dim=-1).numpy()
                 candidates = self._candidates_from_probs(probs, sims, top_k=top_k)
                 results.append(
                     ClassificationResult(
