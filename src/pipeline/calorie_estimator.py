@@ -44,9 +44,20 @@ class CalorieEstimator:
             self.db: dict[str, dict] = json.load(f)
 
     def list_foods(self) -> list[dict]:
-        """Arayüz için mevcut yemek listesini döndürür."""
+        """Arayüz için mevcut yemek listesini ve besin/fizik parametrelerini döndürür."""
         return [
-            {"key": k, "name": v["display_name_tr"], "kcal_per_100g": v["kcal_per_100g"]}
+            {
+                "key": k,
+                "name": v["display_name_tr"],
+                "category": v.get("category", "general"),
+                "kcal_per_100g": v["kcal_per_100g"],
+                "protein_per_100g": v["protein_per_100g"],
+                "carbs_per_100g": v["carbs_per_100g"],
+                "fat_per_100g": v["fat_per_100g"],
+                "density_g_per_cm3": v["density_g_per_cm3"],
+                "typical_thickness_cm": v["typical_thickness_cm"],
+                "standard_portion_g": v["standard_portion_g"],
+            }
             for k, v in sorted(self.db.items(), key=lambda x: x[1]["display_name_tr"])
         ]
 

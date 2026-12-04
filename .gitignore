@@ -28,3 +28,8 @@ data/menu_foods/
 Thumbs.db
 .vscode/
 .idea/
+
+# Runtime SQLite, Flask secret, and user meal uploads
+data/app_data.db
+data/.secret_key
+static/history_images/

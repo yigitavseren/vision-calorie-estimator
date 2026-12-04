@@ -3,515 +3,1351 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Görüntü İşleme Tabanlı Yemek & 4-Bölmeli Tabldot Kalori Analizi</title>
+  <title>TabakAI — Akıllı Yemek &amp; Kalori Analizi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>Yemek Tanıma & 4-Bölmeli Tabldot Kalori Analizi</h1>
-      <p class="subtitle">LAB-CLAHE + Histogram • HSV & Sobel Doku • 4-Bölüm İzole Analiz • SigLIP-2 + YOLO11</p>
-    </div>
-    <span class="badge" id="system-badge">Sistem Hazır</span>
-  </header>
+  <!-- ==================== GİRİŞ EKRANI (KULLANICI / ADMIN) ==================== -->
+  <section id="auth-gate" class="auth-gate {% if current_user %}hidden{% endif %}">
+    <div class="auth-card">
+      <div class="auth-logo-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Tabak<span>AI</span></div>
+          <div style="font-size:0.82rem;color:var(--muted)">Akıllı Yemek &amp; Kalori Takip Platformu</div>
+        </div>
+      </div>
 
-  <main class="container">
-    <section class="panel controls-panel">
-      <h2>1. Yemek Fotoğrafı Yükle & Analiz Modunu Seç</h2>
-      <form id="analyze-form">
-        <div class="upload-box" id="upload-box">
-          <input type="file" id="image-input" name="image" accept="image/*" hidden />
-          <div id="upload-empty">
-            <button type="button" class="upload-select-btn" id="pick-file-btn">Fotoğraf Seç (Bilgisayardan Yükle)</button>
-            <p id="file-label">veya yemekhane tepsisi / tabak fotoğrafını buraya sürükleyip bırakın</p>
-            <span class="hint">4 bölmeli yemekhane tabldotları, karma tabaklar ve tekli yemekler desteklenir.</span>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-btn-login">Giriş Yap</button>
+        <button type="button" class="auth-tab" id="tab-btn-register">Kayıt Ol</button>
+      </div>
+
+      <div id="auth-error" class="auth-error hidden" style="margin-bottom:12px"></div>
+
+      <!-- Giriş Formu -->
+      <form id="login-form" class="auth-form">
+        <label class="field">
+          <span class="field-label">Kullanıcı Adı</span>
+          <input type="text" id="login-username" placeholder="örn: kullanici veya admin" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Şifre</span>
+          <input type="password" id="login-password" placeholder="••••••" required />
+        </label>
+        <button type="submit" class="btn-primary" style="width:100%">Giriş Yap</button>
+      </form>
+
+      <!-- Kayıt Formu -->
+      <form id="register-form" class="auth-form hidden">
+        <label class="field">
+          <span class="field-label">Ad Soyad</span>
+          <input type="text" id="reg-display" placeholder="örn: Ahmet Yılmaz" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Kullanıcı Adı</span>
+          <input type="text" id="reg-username" placeholder="En az 3 karakter" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Şifre</span>
+          <input type="password" id="reg-password" placeholder="En az 4 karakter" required />
+        </label>
+        <button type="submit" class="btn-primary" style="width:100%">Hesap Oluştur ve Giriş Yap</button>
+      </form>
+
+      <div class="auth-divider">Hızlı Demo Girişi</div>
+      <div class="quick-login-grid">
+        <button type="button" class="quick-login-btn" id="quick-user-btn">
+          <strong>Kullanıcı Girişi</strong>
+          <span>kullanici / 123456</span>
+        </button>
+        <button type="button" class="quick-login-btn" id="quick-admin-btn">
+          <strong>Admin Girişi</strong>
+          <span>admin / admin123</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ANA UYGULAMA ==================== -->
+  <div id="app-shell" class="{% if not current_user %}hidden{% endif %}">
+    <header class="navbar">
+      <div class="nav-inner">
+        <a href="#" class="brand" id="brand-home">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" />
+            </svg>
           </div>
-          <div id="upload-preview-wrap" class="upload-preview-wrap hidden">
-            <img id="upload-preview-img" alt="Yüklenen yemek önizlemesi" />
-            <div class="upload-preview-info">
-              <strong id="upload-preview-name">-</strong>
-              <span class="hint">Hazır! Aşağıdaki "Görüntüyü Analiz Et" butonuna basın veya başka fotoğraf seçin.</span>
-              <button type="button" class="secondary-btn" id="change-file-btn">Farklı Fotoğraf Seç</button>
+          <div class="brand-title">Tabak<span>AI</span></div>
+        </a>
+
+        <nav class="nav-tabs" aria-label="Ana menü">
+          <button type="button" class="nav-tab active" data-tab="view-studio">Kalori Hesapla</button>
+          <button type="button" class="nav-tab" data-tab="view-library">Besin Kütüphanesi <span class="nav-pill-count">{{ stats.total_foods }}</span></button>
+          <button type="button" class="nav-tab" data-tab="view-history">Geçmiş <span class="nav-pill-count" id="nav-history-count">0</span></button>
+          <button type="button" class="nav-tab admin-only hidden" id="nav-admin-tab" data-tab="view-admin">Admin Paneli</button>
+        </nav>
+
+        <div class="nav-user-area">
+          <span class="role-badge" id="nav-user-badge">Kullanıcı</span>
+          <button type="button" class="btn-ghost" id="logout-btn">Çıkış</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ==================== SEKME 1: KALORİ HESAPLA (PROTOTİP AKIŞI) ==================== -->
+      <section id="view-studio" class="tab-view active">
+        <!-- PROTOTİP 1: BÜYÜK RESİM EKLEME KUTUSU + 2: ALTTA 4 AYAR KUTUSU -->
+        <section class="card">
+          <div id="camera-panel" class="camera-box hidden">
+            <video id="camera-video" autoplay playsinline></video>
+            <div class="camera-actions">
+              <button type="button" class="btn-primary" id="snap-camera-btn">Fotoğrafı Çek</button>
+              <button type="button" class="btn-secondary" id="close-camera-btn">Kapat</button>
+            </div>
+            <p id="camera-error" class="hidden"></p>
+          </div>
+
+          <form id="analyze-form">
+            <div class="upload-box-hero" id="upload-box">
+              <input type="file" id="image-input" name="image" accept="image/*" hidden />
+              <div id="upload-empty">
+                <div class="upload-plus-circle">+</div>
+                <h2>Yemek Fotoğrafı Ekle</h2>
+                <p id="file-label">Tabak veya 4 bölmeli tabldot fotoğrafını buraya bırakın ya da kamerayla çekin</p>
+                <div class="upload-actions-inline">
+                  <button type="button" class="btn-primary" id="pick-file-btn">Fotoğraf Seç</button>
+                  <button type="button" class="btn-secondary" id="open-camera-btn">Kamerayla Çek</button>
+                </div>
+              </div>
+
+              <div id="upload-preview-wrap" class="upload-preview hidden">
+                <img id="upload-preview-img" alt="Seçilen yemek" />
+                <div>
+                  <h3 id="upload-preview-name" style="margin:0 0 6px">Fotoğraf hazır</h3>
+                  <p style="margin:0 0 12px;color:var(--muted)">Alttaki 4 ayarı kontrol edip hesaplamayı başlatabilirsiniz.</p>
+                  <button type="button" class="btn-secondary" id="change-file-btn">Fotoğrafı Değiştir</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PROTOTİP 2: ALTTAKİ 4 KÜÇÜK AYAR KUTUSU -->
+            <div class="settings-four-grid">
+              <div class="setting-mini-card">
+                <label for="plate-mode">1. Analiz Modu</label>
+                <select id="plate-mode" name="plate_mode">
+                  <option value="four_zone" selected>4 Bölmeli Tabldot</option>
+                  <option value="auto">Otomatik Algıla</option>
+                  <option value="single">Tek Yemek</option>
+                  <option value="multi">Karışık Tabak</option>
+                </select>
+              </div>
+
+              <div class="setting-mini-card">
+                <label for="container-preset">2. Tabak / Kap Boyutu</label>
+                <select id="container-preset">
+                  <option value="tray:36" selected>Tabldot Tepsi (36 cm)</option>
+                  <option value="plate:26">Normal Tabak (26 cm)</option>
+                  <option value="plate:18">Küçük Tabak (18 cm)</option>
+                  <option value="auto:26">Otomatik Ölç</option>
+                </select>
+                <input type="hidden" id="container-type" name="container_type" value="tray" />
+                <input type="hidden" id="plate-cm" name="plate_cm" value="36" />
+              </div>
+
+              <div class="setting-mini-card">
+                <label for="portion-mult">3. Porsiyon Doluluğu</label>
+                <select id="portion-mult" name="portion_mult">
+                  <option value="0.75">Az (0.75x)</option>
+                  <option value="1.0" selected>Standart (1.0x)</option>
+                  <option value="1.3">Bol / Tepeleme (1.30x)</option>
+                </select>
+              </div>
+
+              <div class="setting-mini-card">
+                <label for="manual-food">4. Manuel Yemek Seçimi</label>
+                <select id="manual-food" name="manual_food">
+                  <option value="auto" selected>Otomatik Tanı</option>
+                  {% for item in foods %}
+                  <option value="{{ item.key }}">{{ item.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="analyze-footer-row">
+              {% if demos %}
+              <div class="demo-strip-compact">
+                <span style="font-size:0.8rem;font-weight:700;color:var(--muted)">Hızlı Örnekler:</span>
+                {% for d in demos %}
+                <button type="button" class="demo-chip" data-demo="{{ d.filename }}">
+                  <img src="{{ url_for('serve_demo', filename=d.filename) }}" alt="{{ d.label }}" />
+                  <span>{{ d.label }}</span>
+                </button>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <button type="submit" class="btn-primary" id="analyze-btn" style="padding:12px 26px;font-size:0.98rem;">
+                Kaloriyi Hesapla
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Yükleniyor -->
+        <section id="loading-panel" class="card loading-card hidden">
+          <div class="spinner"></div>
+          <h3 style="margin:0 0 6px">Yemekler inceleniyor...</h3>
+          <p style="margin:0;color:var(--muted)">Tabak tanınıyor, gramaj ve kalori hesaplanıyor.</p>
+        </section>
+
+        <!-- PROTOTİP 3: YEMEKLERİ VE KALORİLERİNİ AÇIKLAYAN KUTU -->
+        <section id="result-section" class="hidden">
+          <div class="card">
+            <div class="result-banner-sky">
+              <div>
+                <span style="font-size:0.78rem;font-weight:800;opacity:0.9;text-transform:uppercase" id="res-mode-badge">Analiz Tamamlandı</span>
+                <h2 style="margin:6px 0 8px;font-size:1.65rem;" id="res-food-name">-</h2>
+                <div class="result-kcal-big" id="res-kcal">0 kcal</div>
+                <div class="result-meta-pills">
+                  <span class="result-meta-pill" id="res-kcal-range">Aralık: -</span>
+                  <span class="result-meta-pill" id="res-grams">Toplam: 0 g</span>
+                  <span class="result-meta-pill">Geçmişe Kaydedildi</span>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="background:#fff;border:none;color:var(--primary-deep)" id="go-history-btn">Geçmişi Gör</button>
+                  <button type="button" class="btn-ghost" style="background:rgba(255,255,255,0.2);color:#fff" id="new-scan-btn">Yeni Fotoğraf</button>
+                </div>
+              </div>
+
+              <div class="macro-box-sky">
+                <div>
+                  <div class="macro-line-head"><span>Protein</span><span id="res-protein">0 g</span></div>
+                  <div class="macro-track"><div class="macro-fill protein" id="bar-protein"></div></div>
+                </div>
+                <div>
+                  <div class="macro-line-head"><span>Karbonhidrat</span><span id="res-carbs">0 g</span></div>
+                  <div class="macro-track"><div class="macro-fill carbs" id="bar-carbs"></div></div>
+                </div>
+                <div>
+                  <div class="macro-line-head"><span>Yağ</span><span id="res-fat">0 g</span></div>
+                  <div class="macro-track"><div class="macro-fill fat" id="bar-fat"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="result-split">
+              <div>
+                <div class="section-head" style="margin-bottom:10px">
+                  <div>
+                    <h2 style="font-size:1.08rem">Tanınan Tabak</h2>
+                    <p>Büyütmek için görsele tıklayın.</p>
+                  </div>
+                </div>
+                <div class="plate-preview-box">
+                  <img id="vis-main-plate" alt="Tanınan tabak" />
+                </div>
+              </div>
+
+              <div>
+                <div class="section-head" style="margin-bottom:10px">
+                  <div>
+                    <h2 style="font-size:1.08rem" id="zones-heading">Tabaktaki Yemekler</h2>
+                    <p id="zones-sub">Her yemeğin porsiyon ve kalori dağılımı.</p>
+                  </div>
+                </div>
+                <div class="zone-grid" id="zone-cards-grid"></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:16px;">
+              <div class="section-head" style="margin-bottom:10px">
+                <div>
+                  <h2 style="font-size:1.05rem">Yemek Düzeltme (Opsiyonel)</h2>
+                  <p>Farklı bir yemek olduğunu düşünüyorsanız listeden seçip güncelleyebilirsiniz.</p>
+                </div>
+                <button type="button" class="btn-primary" id="recalc-btn">Kaloriyi Güncelle</button>
+              </div>
+              <div class="items-edit-list" id="items-edit-list"></div>
+            </div>
+          </div>
+
+          <!-- PROTOTİP 4: EN ALTTAKİ DOĞRULUK & GÖRÜNTÜ İŞLEME TABLOSU (ADMIN ONLY) -->
+          <section id="admin-result-box" class="card admin-telemetry-box admin-only hidden">
+            <span class="admin-badge-header">ADMIN ONLY — MODEL DOĞRULUK &amp; GÖRÜNTÜ İŞLEME RAPORU</span>
+            <div class="section-head">
+              <div>
+                <h2>Görüntü İşleme Ne Kadar Sağlıklı Çalıştı?</h2>
+                <p>Kalibrasyon, segmentasyon ve fiziksel hacim hesaplama tabloları sadece yöneticiye görünür.</p>
+              </div>
+            </div>
+
+            <div class="admin-kpi-row">
+              <div class="admin-kpi"><span>Donanım &amp; Model</span><strong id="adm-model">-</strong></div>
+              <div class="admin-kpi"><span>Tabak Kalibrasyonu</span><strong id="adm-calib">-</strong></div>
+              <div class="admin-kpi"><span>Bölme / Öğe Sayısı</span><strong id="adm-items">-</strong></div>
+              <div class="admin-kpi"><span>Ortalama Güven Skoru</span><strong id="adm-conf">-</strong></div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bölme / Yemek</th>
+                    <th>Sınıf Güven</th>
+                    <th>Alan (cm²)</th>
+                    <th>Hacim (cm³)</th>
+                    <th>Gramaj</th>
+                    <th>Kalori Aralığı</th>
+                  </tr>
+                </thead>
+                <tbody id="adm-physics-tbody"></tbody>
+              </table>
+            </div>
+
+            <h3 style="margin:0 0 10px;font-size:1rem;color:var(--primary-deep)">Görüntü İşleme Aşama Görselleri</h3>
+            <div class="cv-visuals-grid">
+              <div class="cv-fig"><img id="adm-vis-calib" alt="Kalibrasyon" /><span>1. Tabak / Tabldot Kalibrasyonu</span></div>
+              <div class="cv-fig"><img id="adm-vis-mask" alt="Maske" /><span>2. Segmentasyon Maskesi</span></div>
+              <div class="cv-fig"><img id="adm-vis-overlay" alt="Bölge Renklendirme" /><span>3. Sınıflandırma Overlay</span></div>
+              <div class="cv-fig"><img id="adm-vis-hsv" alt="HSV Haritası" /><span>4. HSV Doygunluk Haritası</span></div>
+              <div class="cv-fig"><img id="adm-vis-sobel" alt="Sobel Doku" /><span>5. Sobel Kenar &amp; Doku</span></div>
+              <div class="cv-fig"><img id="adm-vis-seam" alt="Bölme Profili" /><span>6. Tabldot 4-Bölme Profili</span></div>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <!-- ==================== SEKME 2: BESİN KÜTÜPHANESİ ==================== -->
+      <section id="view-library" class="tab-view">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Besin Kütüphanesi</h2>
+              <p id="library-subtitle">
+                {{ stats.total_foods }} yemeğin fotoğraf ve besin değerleri. (Admin girişi ile her yemeğe yeni resim yükleyip kaydedebilirsiniz.)
+              </p>
+            </div>
+            <span class="nav-pill-count" style="font-size:0.86rem;padding:6px 14px;" id="library-result-count">{{ stats.total_foods }} yemek</span>
+          </div>
+
+          <div class="library-controls">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <input type="search" id="library-search" class="search-input" placeholder="Yemek ara... (örn: mercimek, köfte, baklava)" />
+            </div>
+            <select id="library-sort" style="border:1px solid var(--border-strong);border-radius:11px;padding:10px 14px;background:#fff;font-weight:600;">
+              <option value="name">İsim (A–Z)</option>
+              <option value="kcal_asc">En Düşük Kalori</option>
+              <option value="kcal_desc">En Yüksek Kalori</option>
+              <option value="protein_desc">En Yüksek Protein</option>
+            </select>
+          </div>
+
+          <div class="category-pills" id="library-categories"></div>
+          <div class="food-cards-grid" id="food-cards-grid"></div>
+          <input type="file" id="admin-card-file-input" accept="image/*" hidden />
+        </div>
+      </section>
+
+      <!-- ==================== SEKME 3: GEÇMİŞ ==================== -->
+      <section id="view-history" class="tab-view">
+        <div class="card">
+          <div class="history-summary-grid">
+            <div>
+              <span class="role-badge" style="margin-bottom:8px;display:inline-block;">Günlük Beslenme Özeti</span>
+              <h2 style="margin:6px 0;font-size:2rem;" id="daily-total-kcal">0 kcal</h2>
+              <p style="margin:0;color:var(--muted)" id="daily-goal-text">Hedef: 2000 kcal • Kalan: 2000 kcal</p>
+              <div class="daily-progress-bar">
+                <div class="daily-progress-fill" id="daily-progress-fill"></div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+                <label style="font-size:0.84rem;font-weight:700;color:var(--text-secondary)">
+                  Günlük Hedef (kcal):
+                  <input type="number" id="daily-goal-input" value="2000" min="800" max="6000" step="50" style="width:90px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:8px;margin-left:6px;" />
+                </label>
+                <button type="button" class="btn-primary" id="save-goal-btn" style="padding:7px 14px;font-size:0.84rem">Hedefi Kaydet</button>
+                <button type="button" class="btn-danger-soft" id="clear-history-btn">Geçmişi Temizle</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              <div class="nf-box" style="text-align:center;">
+                <h4>Protein</h4>
+                <strong style="font-size:1.25rem;color:var(--protein)" id="daily-protein">0 g</strong>
+              </div>
+              <div class="nf-box" style="text-align:center;">
+                <h4>Karbonhidrat</h4>
+                <strong style="font-size:1.25rem;color:var(--carbs)" id="daily-carbs">0 g</strong>
+              </div>
+              <div class="nf-box" style="text-align:center;">
+                <h4>Yağ</h4>
+                <strong style="font-size:1.25rem;color:var(--fat)" id="daily-fat">0 g</strong>
+              </div>
             </div>
           </div>
         </div>
 
-        {% if demos %}
-        <div class="demo-bar">
-          <span class="field-label">Veya Gerçek Örnek Yemeklerle Hemen Test Edin:</span>
-          <div class="demo-cards">
-            {% for d in demos %}
-            <button type="button" class="demo-card" data-demo="{{ d.filename }}">
-              <img src="{{ url_for('serve_demo', filename=d.filename) }}" alt="{{ d.label }}" />
-              <span>{{ d.label }}</span>
-            </button>
-            {% endfor %}
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Yüklenen Fotoğraflar &amp; Öğün Geçmişi</h2>
+              <p>Daha önce analiz ettiğiniz yemek fotoğrafları ve yediğiniz öğünler hesabınızda saklanır.</p>
+            </div>
           </div>
+          <div class="history-cards-grid" id="history-cards-grid"></div>
         </div>
-        {% endif %}
+      </section>
 
-        <div class="mode-pills-bar">
-          <span class="field-label">Hızlı Analiz Modu:</span>
-          <div class="mode-pills" id="mode-pills">
-            <button type="button" class="mode-pill active" data-mode="four_zone">4 Bölmeli Tabldot (1.–4. Bölüm İzole)</button>
-            <button type="button" class="mode-pill" data-mode="auto">Otomatik Algıla</button>
-            <button type="button" class="mode-pill" data-mode="single">Tek Yemek Modu</button>
-            <button type="button" class="mode-pill" data-mode="multi">Serbest Çoklu Bölge</button>
+      <!-- ==================== SEKME 4: ADMIN PANELİ (SADECE ADMIN) ==================== -->
+      <section id="view-admin" class="tab-view admin-only">
+        <div class="card">
+          <span class="admin-badge-header">YÖNETİCİ KONTROL MERKEZİ</span>
+          <div class="section-head">
+            <div>
+              <h2>Model Doğruluğu, Görüntü İşleme &amp; Kütüphane Yönetimi</h2>
+              <p>Sistemin genel doğruluk metriklerini inceleyin ve besin kütüphanesini doğrudan güncelleyin.</p>
+            </div>
+            <button type="button" class="btn-secondary" id="refresh-admin-btn">Verileri Yenile</button>
           </div>
-        </div>
 
-        <div class="grid-4">
-          <label class="field">
-            <span>Analiz Modu</span>
-            <select id="plate-mode" name="plate_mode">
-              <option value="four_zone" selected>4 Bölmeli Tabldot (1.-4. Bölüm İzole)</option>
-              <option value="auto">Otomatik (Tabak / Tabldot)</option>
-              <option value="multi">Karma Tabak (Serbest Çoklu Bölge)</option>
-              <option value="single">Tek Yemek Modu</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Kap / Tabak Tipi</span>
-            <select id="container-type" name="container_type">
-              <option value="tray" selected>Yemekhane Tabldot / Tepsi (36 cm)</option>
-              <option value="auto">Otomatik (Tabak / Tepsi)</option>
-              <option value="plate">Yuvarlak Tabak (26 cm)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Referans Çap / Uzun Kenar (cm)</span>
-            <input type="number" id="plate-cm" name="plate_cm" value="36" min="12" max="55" step="1" />
-          </label>
-          <label class="field">
-            <span>Kalınlık / Porsiyon Çarpanı</span>
-            <select id="portion-mult" name="portion_mult">
-              <option value="0.75">İnce / Az (0.75x)</option>
-              <option value="1.0" selected>Standart (1.0x)</option>
-              <option value="1.3">Dolu / Kalın (1.30x)</option>
-            </select>
-          </label>
-        </div>
-
-        <input type="hidden" id="manual-food" name="manual_food" value="auto" />
-        <button type="submit" class="primary-btn" id="submit-btn">Görüntüyü Analiz Et</button>
-      </form>
-    </section>
-
-    <section id="loading-box" class="panel hidden">
-      <p>Görüntü işleme hattı ve 4-bölümlü yapay zeka analizi çalışıyor...</p>
-    </section>
-
-    <section id="error-box" class="panel error-box hidden"></section>
-
-    <div id="results-area" class="hidden">
-      <section class="summary-grid">
-        <div class="panel card-highlight">
-          <span class="kicker" id="res-kicker">TANINAN TABAK İÇERİĞİ</span>
-          <h2 id="res-food-name">-</h2>
-          <p class="meta-line" id="res-model-info">-</p>
-          <div id="topk-list" class="topk-list"></div>
-        </div>
-
-        <div class="panel card-highlight">
-          <span class="kicker">TOPLAM TAHMİNİ KALORİ & PORSIYON</span>
-          <div class="calorie-big"><span id="res-kcal">0</span> <small>kcal</small></div>
-          <p class="kcal-range">Güven Aralığı: <strong id="res-kcal-range">-</strong></p>
-          <div class="macro-row">
-            <div><strong id="res-grams">-</strong><span>Toplam Kütle</span></div>
-            <div><strong id="res-volume">-</strong><span>Toplam Hacim</span></div>
-            <div><strong id="res-area">-</strong><span>Toplam Alan</span></div>
+          <div class="admin-kpi-row">
+            <div class="admin-kpi"><span>Tabak Kalibrasyon Hatası</span><strong id="ov-plate-err">-</strong></div>
+            <div class="admin-kpi"><span>Ortalama Segmentasyon IoU</span><strong id="ov-iou">-</strong></div>
+            <div class="admin-kpi"><span>Kalori Tahmin MAPE</span><strong id="ov-mape">-</strong></div>
+            <div class="admin-kpi"><span>Kayıtlı Kullanıcı / Analiz</span><strong id="ov-users">-</strong></div>
           </div>
-          <div class="macro-row macros-only">
-            <div><strong id="res-protein">-</strong><span>Protein</span></div>
-            <div><strong id="res-carbs">-</strong><span>Karbonhidrat</span></div>
-            <div><strong id="res-fat">-</strong><span>Yağ</span></div>
+
+          <h3 style="margin:8px 0 12px;font-size:1.05rem;">Model Eğitim Grafikleri</h3>
+          <div class="admin-plots-grid" style="margin-bottom:22px;">
+            {% if stats.has_adapter_plot %}
+            <div class="admin-plot-card">
+              <img src="/static/reports/menu_adapter_curves.png" alt="SigLIP-2 Eğitim Eğrisi" class="zoomable-img" />
+              <span>SigLIP-2 Menü Adaptörü Eğitimi</span>
+            </div>
+            {% endif %}
+            {% if stats.has_yolo_plot %}
+            <div class="admin-plot-card">
+              <img src="/static/reports/yolo_results.png" alt="YOLO11s Tabldot Sonuçları" class="zoomable-img" />
+              <span>YOLO11s Tabldot Tespit Eğitimi</span>
+            </div>
+            {% endif %}
+            {% if stats.has_yolo_pr %}
+            <div class="admin-plot-card">
+              <img src="/static/reports/yolo_pr_curve.png" alt="YOLO Precision-Recall" class="zoomable-img" />
+              <span>Precision-Recall Eğrisi</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <h3 style="margin:0 0 10px;font-size:1.05rem;">Son Kullanıcı Analizleri</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Görsel</th>
+                  <th>Kullanıcı</th>
+                  <th>Öğün</th>
+                  <th>Kalori</th>
+                  <th>Mod</th>
+                  <th>Tarih</th>
+                </tr>
+              </thead>
+              <tbody id="admin-recent-logs-tbody"></tbody>
+            </table>
           </div>
         </div>
       </section>
-
-      <section class="panel hidden" id="zones-panel">
-        <h2>2. 4-Bölümlü Tabldot Adım Adım Analizi (1. – 4. Bölüm)</h2>
-        <div class="zones-grid" id="zones-grid"></div>
-      </section>
-
-      <section class="panel" id="items-panel">
-        <h2>3. Tabakta Tespit Edilen Yemekler & Düzeltme Tablosu</h2>
-        <div class="table-wrap">
-          <table class="items-table">
-            <thead>
-              <tr>
-                <th>Bölüm / #</th>
-                <th>Tespit Edilen Yemek</th>
-                <th>Güven</th>
-                <th>Alan (cm²)</th>
-                <th>Kütle (g)</th>
-                <th>Kalori</th>
-                <th>Makro (P / K / Y)</th>
-                <th>Sınıfı Düzelt</th>
-              </tr>
-            </thead>
-            <tbody id="items-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2>4. Fiziksel Kalibrasyon ve Matematiksel Hesaplama Dökümü</h2>
-        <div class="metrics-grid" id="metrics-grid"></div>
-        <div class="formula-box" id="formula-box"></div>
-      </section>
-
-      <section class="panel">
-        <h2>5. Kapsamlı Görüntü İşleme Laboratuvarı <small class="hint-inline">(Büyütmek için herhangi bir görsele tıklayın)</small></h2>
-
-        <div class="overview-compare">
-          <figure class="zoomable overview-fig">
-            <img id="vis-master-orig" alt="Orijinal Giriş" />
-            <figcaption>Genel Bakış — Orijinal Giriş Görüntüsü</figcaption>
-          </figure>
-          <figure class="zoomable overview-fig">
-            <img id="vis-master-final" alt="Final Sonuç Haritası" />
-            <figcaption>Genel Bakış — Tespit Edilen Bölmeler, Konturlar & Kalori Etiketleri</figcaption>
-          </figure>
-        </div>
-
-        <div class="visuals-grid visuals-10">
-          <figure class="zoomable"><img id="vis-original" alt="Orijinal" /><figcaption>1. Orijinal Görüntü</figcaption></figure>
-          <figure class="zoomable"><img id="vis-preprocessed" alt="LAB CLAHE" /><figcaption>2. Bilateral + LAB CLAHE</figcaption></figure>
-          <figure class="zoomable"><img id="vis-histogram" alt="CLAHE Histogram" /><figcaption>3. L-Kanalı Histogram (Ham vs CLAHE)</figcaption></figure>
-          <figure class="zoomable"><img id="vis-hsv" alt="HSV Doygunluk" /><figcaption>4. HSV Doygunluk Isı Haritası</figcaption></figure>
-          <figure class="zoomable"><img id="vis-sobel" alt="Sobel Doku" /><figcaption>5. Sobel Doku / Gradyan Haritası</figcaption></figure>
-          <figure class="zoomable"><img id="vis-edges" alt="Canny Kenarlar" /><figcaption>6. Canny Kenar Tespiti</figcaption></figure>
-          <figure class="zoomable"><img id="vis-calibration" alt="Kalibrasyon ve 4 Bölme" /><figcaption>7. Tabak / 4-Bölme Izgarası (px → cm)</figcaption></figure>
-          <figure class="zoomable"><img id="vis-seam" alt="Ayırıcı Enerji Profili" /><figcaption>8. Bölme Ayırıcı Enerji Profili (X & Y)</figcaption></figure>
-          <figure class="zoomable"><img id="vis-mask" alt="Segmentasyon Maskesi" /><figcaption>9. GrabCut + Morfoloji Maskesi</figcaption></figure>
-          <figure class="zoomable"><img id="vis-contours" alt="Kontur ve Etiketler" /><figcaption>10. Final Etiketli Yemekler & Kalori</figcaption></figure>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <div id="lightbox" class="lightbox hidden">
-    <span class="lightbox-close" id="lightbox-close">×</span>
-    <img id="lightbox-img" alt="Büyütülmüş görüntü" />
-    <p id="lightbox-caption"></p>
+    </main>
   </div>
 
+  <!-- Yemek Detay Modal (+ Admin Resim/Besin Düzenleme) -->
+  <div id="food-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-food-modal" aria-label="Kapat">×</button>
+      <img id="modal-food-img" class="modal-hero-img" alt="" />
+      <div class="modal-body">
+        <span class="zone-tag" id="modal-food-cat">Kategori</span>
+        <h2 style="margin:6px 0 4px;font-size:1.45rem;" id="modal-food-title">Yemek Adı</h2>
+        <p style="margin:0;color:var(--muted);font-size:0.88rem;" id="modal-food-portion-note">-</p>
+
+        <div class="nutrition-facts-grid">
+          <div class="nf-box">
+            <h4>100 Gram İçin</h4>
+            <div class="nf-line"><span>Kalori</span><strong id="nf-100-kcal">0 kcal</strong></div>
+            <div class="nf-line"><span>Protein</span><strong id="nf-100-p">0 g</strong></div>
+            <div class="nf-line"><span>Karbonhidrat</span><strong id="nf-100-k">0 g</strong></div>
+            <div class="nf-line"><span>Yağ</span><strong id="nf-100-y">0 g</strong></div>
+          </div>
+          <div class="nf-box" style="background:var(--primary-soft);border-color:#7dd3fc;">
+            <h4 id="nf-port-title">1 Porsiyon İçin</h4>
+            <div class="nf-line"><span>Kalori</span><strong id="nf-port-kcal">0 kcal</strong></div>
+            <div class="nf-line"><span>Protein</span><strong id="nf-port-p">0 g</strong></div>
+            <div class="nf-line"><span>Karbonhidrat</span><strong id="nf-port-k">0 g</strong></div>
+            <div class="nf-line"><span>Yağ</span><strong id="nf-port-y">0 g</strong></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" style="width:100%" id="modal-add-history-btn">
+          + Geçmişime Ekle (1 Porsiyon)
+        </button>
+
+        <!-- Sadece Admin görür: Fotoğraf Yükle + Besin Değerlerini Kalıcı Kaydet -->
+        <div id="modal-admin-edit" class="admin-edit-box admin-only hidden">
+          <strong style="color:var(--primary-deep);display:block;margin-bottom:8px;">Admin Müdahale &amp; Kalıcı Kayıt</strong>
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+            <input type="file" id="modal-admin-file" accept="image/*" hidden />
+            <button type="button" class="btn-secondary" id="modal-admin-upload-btn">Yeni Resim Yükle ve Kaydet</button>
+            <span style="font-size:0.78rem;color:var(--muted)">Sunucuya kalıcı olarak kaydedilir.</span>
+          </div>
+          <div class="admin-edit-grid">
+            <label class="field"><span class="field-label">Yemek Adı</span><input type="text" id="edit-food-name" /></label>
+            <label class="field"><span class="field-label">1 Porsiyon (g)</span><input type="number" step="1" id="edit-food-portion" /></label>
+            <label class="field"><span class="field-label">Kalori / 100g</span><input type="number" step="0.1" id="edit-food-kcal" /></label>
+            <label class="field"><span class="field-label">Protein / 100g</span><input type="number" step="0.1" id="edit-food-p" /></label>
+            <label class="field"><span class="field-label">Karb / 100g</span><input type="number" step="0.1" id="edit-food-k" /></label>
+            <label class="field"><span class="field-label">Yağ / 100g</span><input type="number" step="0.1" id="edit-food-y" /></label>
+          </div>
+          <button type="button" class="btn-primary" style="width:100%" id="modal-admin-save-btn">Besin Bilgilerini Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Büyük Görsel Modal -->
+  <div id="lightbox-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <img id="lightbox-img" alt="Görsel önizleme" />
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
   <script>
-    const ALL_FOODS = {{ foods_json | tojson }};
-    const form = document.getElementById("analyze-form");
-    const fileInput = document.getElementById("image-input");
-    const uploadBox = document.getElementById("upload-box");
-    const uploadEmpty = document.getElementById("upload-empty");
-    const previewWrap = document.getElementById("upload-preview-wrap");
-    const previewImg = document.getElementById("upload-preview-img");
-    const previewName = document.getElementById("upload-preview-name");
-    const pickBtn = document.getElementById("pick-file-btn");
-    const changeBtn = document.getElementById("change-file-btn");
-    const containerSelect = document.getElementById("container-type");
-    const plateModeSelect = document.getElementById("plate-mode");
-    const plateCmInput = document.getElementById("plate-cm");
-    const modePills = document.querySelectorAll(".mode-pill");
-    const loadingBox = document.getElementById("loading-box");
-    const errorBox = document.getElementById("error-box");
-    const resultsArea = document.getElementById("results-area");
-    const lightbox = document.getElementById("lightbox");
-    const lightboxImg = document.getElementById("lightbox-img");
-    const lightboxCap = document.getElementById("lightbox-caption");
-    let selectedDemo = "";
-    let droppedFile = null;
-    let lastResult = null;
+    let ALL_FOODS = {{ foods_json | tojson }};
+    let FOOD_MAP = Object.fromEntries(ALL_FOODS.map(f => [f.key, f]));
+    let CURRENT_USER = {{ current_user | tojson }};
 
-    fetch("/api/health").then(r => r.json()).then(d => {
-      document.getElementById("system-badge").textContent = `${d.device.toUpperCase()} | ${d.model_mode}`;
-    }).catch(() => {});
+    const CATEGORY_LABELS = {
+      all: "Tümü",
+      turkish_main: "Türk Mutfağı",
+      soup: "Çorbalar",
+      main: "Tavuk & Ana Yemek",
+      meat: "Et Yemekleri",
+      side_dish: "Pilav & Eşlikçiler",
+      pasta: "Makarna & Erişte",
+      salad: "Salata & Meze",
+      fruit: "Meyveler",
+      breakfast: "Kahvaltılık",
+      pastry: "Hamur İşi & Ekmek",
+      dessert: "Tatlılar",
+      fast_food: "Fast Food",
+      seafood: "Deniz Ürünleri",
+      beverage: "İçecekler",
+      general: "Diğer",
+    };
 
-    function setMode(mode) {
-      plateModeSelect.value = mode;
-      modePills.forEach(p => p.classList.toggle("active", p.dataset.mode === mode));
-      if (mode === "four_zone") {
-        containerSelect.value = "tray";
-        plateCmInput.value = 36;
-      } else if (mode === "single") {
-        containerSelect.value = "plate";
-        plateCmInput.value = 26;
-      }
+    let selectedDemo = null;
+    let capturedBlob = null;
+    let activeStream = null;
+    let currentAnalysis = null;
+    let activeCategory = "all";
+    let activeModalFood = null;
+    let pendingUploadFoodKey = null;
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
     }
 
-    modePills.forEach(pill => {
-      pill.addEventListener("click", () => setMode(pill.dataset.mode));
-    });
+    function openLightbox(src) {
+      if (!src) return;
+      $("lightbox-img").src = src;
+      $("lightbox-modal").classList.remove("hidden");
+    }
+    $("lightbox-modal").addEventListener("click", () => $("lightbox-modal").classList.add("hidden"));
 
-    plateModeSelect.addEventListener("change", () => setMode(plateModeSelect.value));
-
-    containerSelect.addEventListener("change", () => {
-      if (containerSelect.value === "tray") {
-        plateCmInput.value = 36;
-        if (plateModeSelect.value === "auto") setMode("four_zone");
-      } else if (containerSelect.value === "plate") {
-        plateCmInput.value = 26;
-      }
-    });
-
-    document.querySelectorAll(".zoomable").forEach(fig => {
-      fig.addEventListener("click", () => {
-        const img = fig.querySelector("img");
-        if (!img || !img.src) return;
-        lightboxImg.src = img.src;
-        lightboxCap.textContent = fig.querySelector("figcaption").textContent;
-        lightbox.classList.remove("hidden");
-      });
-    });
-    document.getElementById("lightbox-close").addEventListener("click", () => lightbox.classList.add("hidden"));
-    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) lightbox.classList.add("hidden"); });
-
-    function showSelectedFile(file) {
-      if (!file) return;
-      selectedDemo = "";
-      droppedFile = file;
-      previewName.textContent = file.name;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        previewImg.src = ev.target.result;
-        uploadEmpty.classList.add("hidden");
-        previewWrap.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
+    /* ==================== AUTH LOGIC ==================== */
+    function isAdmin() {
+      return CURRENT_USER && CURRENT_USER.role === "admin";
     }
 
-    pickBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
-    changeBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
-    uploadBox.addEventListener("click", () => fileInput.click());
-
-    fileInput.addEventListener("change", () => {
-      if (fileInput.files.length > 0) showSelectedFile(fileInput.files[0]);
-    });
-
-    uploadBox.addEventListener("dragover", (e) => { e.preventDefault(); uploadBox.classList.add("drag-over"); });
-    uploadBox.addEventListener("dragleave", () => uploadBox.classList.remove("drag-over"));
-    uploadBox.addEventListener("drop", (e) => {
-      e.preventDefault();
-      uploadBox.classList.remove("drag-over");
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) showSelectedFile(e.dataTransfer.files[0]);
-    });
-
-    document.querySelectorAll(".demo-card").forEach(btn => {
-      btn.addEventListener("click", () => {
-        selectedDemo = btn.dataset.demo;
-        droppedFile = null;
-        fileInput.value = "";
-        previewImg.src = `/demo/${selectedDemo}`;
-        previewName.textContent = "Seçilen örnek: " + btn.querySelector("span").textContent;
-        uploadEmpty.classList.add("hidden");
-        previewWrap.classList.remove("hidden");
-        if (selectedDemo.includes("tabldot")) {
-          setMode("four_zone");
-        } else {
-          setMode("single");
-        }
-        runAnalysis();
-      });
-    });
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      runAnalysis();
-    });
-
-    async function runAnalysis() {
-      errorBox.classList.add("hidden");
-      loadingBox.classList.remove("hidden");
-      resultsArea.classList.add("hidden");
-
-      const fd = new FormData();
-      if (droppedFile) fd.append("image", droppedFile);
-      else if (fileInput.files.length > 0) fd.append("image", fileInput.files[0]);
-      if (selectedDemo) fd.append("demo_name", selectedDemo);
-      fd.append("plate_cm", plateCmInput.value);
-      fd.append("manual_food", document.getElementById("manual-food").value);
-      fd.append("portion_mult", document.getElementById("portion-mult").value);
-      fd.append("plate_mode", plateModeSelect.value);
-      fd.append("container_type", containerSelect.value);
-
-      try {
-        const resp = await fetch("/api/analyze", { method: "POST", body: fd });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || "Analiz hatası");
-        lastResult = data;
-        renderResult(data);
-      } catch (err) {
-        errorBox.textContent = err.message;
-        errorBox.classList.remove("hidden");
-      } finally {
-        loadingBox.classList.add("hidden");
-      }
-    }
-
-    function updateTotalsUI(totals) {
-      document.getElementById("res-food-name").textContent = totals.summary_name;
-      document.getElementById("res-kcal").textContent = totals.estimated_kcal;
-      document.getElementById("res-kcal-range").textContent = `${totals.kcal_min} - ${totals.kcal_max} kcal`;
-      document.getElementById("res-grams").textContent = `${totals.estimated_grams} g`;
-      document.getElementById("res-volume").textContent = `${totals.estimated_volume_cm3} cm³`;
-      document.getElementById("res-area").textContent = `${totals.area_cm2} cm²`;
-      document.getElementById("res-protein").textContent = `${totals.protein_g} g`;
-      document.getElementById("res-carbs").textContent = `${totals.carbs_g} g`;
-      document.getElementById("res-fat").textContent = `${totals.fat_g} g`;
-    }
-
-    function renderZoneCards(zones) {
-      const panel = document.getElementById("zones-panel");
-      const grid = document.getElementById("zones-grid");
-      if (!zones || zones.length === 0) {
-        panel.classList.add("hidden");
+    function applyUserSession(user) {
+      CURRENT_USER = user;
+      if (!user) {
+        $("auth-gate").classList.remove("hidden");
+        $("app-shell").classList.add("hidden");
         return;
       }
-      panel.classList.remove("hidden");
-      grid.innerHTML = zones.map(z => {
-        const alts = (z.top_k || []).map(c => `${c.display_name_tr} (%${(c.confidence * 100).toFixed(0)})`).join(" • ");
-        return `
-          <div class="zone-card ${z.is_empty ? "zone-empty" : ""}">
-            <div class="zone-head">
-              <span><span class="color-dot" style="background:${z.color_hex}"></span><strong>${z.zone_title}</strong></span>
-              <span class="zone-pill">${z.is_empty ? "Boş" : `${z.estimated_kcal} kcal`}</span>
-            </div>
-            ${z.crop_b64 ? `<img src="${z.crop_b64}" alt="${z.zone_title}" class="zone-img" />` : ""}
-            <div class="zone-body">
-              <div class="zone-title">${z.display_name_tr}</div>
-              <div class="zone-meta">
-                ${z.is_empty
-                  ? `Doluluk: %${(z.fill_ratio * 100).toFixed(1)}`
-                  : `Güven: %${(z.confidence * 100).toFixed(1)} • ${z.estimated_grams} g • ${z.area_cm2} cm² • Doluluk: %${(z.fill_ratio * 100).toFixed(0)}`
-                }
-              </div>
-              ${alts ? `<div class="zone-alts">Adaylar: ${alts}</div>` : ""}
-            </div>
-          </div>
-        `;
-      }).join("");
+      $("auth-gate").classList.add("hidden");
+      $("app-shell").classList.remove("hidden");
+
+      const badge = $("nav-user-badge");
+      badge.textContent = user.role === "admin" ? `ADMIN • ${user.username}` : user.display_name;
+      badge.classList.toggle("is-admin", user.role === "admin");
+
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.classList.toggle("hidden", user.role !== "admin");
+      });
+
+      if (user.role !== "admin") {
+        $("admin-result-box").classList.add("hidden");
+      }
+
+      renderLibraryGrid();
+      loadHistory();
+      if (user.role === "admin") loadAdminOverview();
     }
 
-    function renderItemsTable(items) {
-      const tbody = document.getElementById("items-tbody");
-      tbody.innerHTML = items.map((it, idx) => {
-        const opts = ALL_FOODS.map(f =>
-          `<option value="${f.key}" ${f.key === it.food_key ? "selected" : ""}>${f.name}</option>`
-        ).join("");
-        const tag = it.zone_title ? it.zone_title : `#${idx + 1}`;
-        return `
-          <tr>
-            <td><span class="color-dot" style="background:${it.color_hex}"></span>${tag}</td>
-            <td><strong>${it.display_name_tr}</strong>${it.piece_count > 1 ? ` <small>(${it.piece_count} parça)</small>` : ""}</td>
-            <td>${((it.confidence || 0) * 100).toFixed(1)}%</td>
-            <td>${it.area_cm2} cm²</td>
-            <td>${it.estimated_grams} g</td>
-            <td><strong>${it.estimated_kcal} kcal</strong></td>
-            <td>${it.protein_g}g / ${it.carbs_g}g / ${it.fat_g}g</td>
-            <td><select class="row-food-select" data-idx="${idx}">${opts}</select></td>
-          </tr>
-        `;
-      }).join("");
+    $("tab-btn-login").addEventListener("click", () => {
+      $("tab-btn-login").classList.add("active");
+      $("tab-btn-register").classList.remove("active");
+      $("login-form").classList.remove("hidden");
+      $("register-form").classList.add("hidden");
+      $("auth-error").classList.add("hidden");
+    });
 
-      document.querySelectorAll(".row-food-select").forEach(sel => {
-        sel.addEventListener("change", async () => {
-          const idx = Number(sel.dataset.idx);
-          lastResult.items[idx].food_key = sel.value;
-          const resp = await fetch("/api/recalculate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              items: lastResult.items,
-              plate_detected: lastResult.calibration.plate_detected,
-              portion_mult: Number(document.getElementById("portion-mult").value),
-            }),
-          });
-          const updated = await resp.json();
-          updated.items.forEach((u, i) => {
-            lastResult.items[i] = { ...lastResult.items[i], ...u };
-          });
-          updateTotalsUI(updated.totals);
-          renderItemsTable(lastResult.items);
-        });
+    $("tab-btn-register").addEventListener("click", () => {
+      $("tab-btn-register").classList.add("active");
+      $("tab-btn-login").classList.remove("active");
+      $("register-form").classList.remove("hidden");
+      $("login-form").classList.add("hidden");
+      $("auth-error").classList.add("hidden");
+    });
+
+    async function performLogin(username, password) {
+      $("auth-error").classList.add("hidden");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        $("auth-error").textContent = data.error || "Giriş yapılamadı.";
+        $("auth-error").classList.remove("hidden");
+        return;
+      }
+      applyUserSession(data.user);
+      showToast(`Hoş geldiniz, ${data.user.display_name}!`);
+    }
+
+    $("login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      performLogin($("login-username").value, $("login-password").value);
+    });
+
+    $("register-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("auth-error").classList.add("hidden");
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          display_name: $("reg-display").value,
+          username: $("reg-username").value,
+          password: $("reg-password").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        $("auth-error").textContent = data.error || "Kayıt başarısız.";
+        $("auth-error").classList.remove("hidden");
+        return;
+      }
+      applyUserSession(data.user);
+      showToast("Hesabınız oluşturuldu!");
+    });
+
+    $("quick-user-btn").addEventListener("click", () => performLogin("kullanici", "123456"));
+    $("quick-admin-btn").addEventListener("click", () => performLogin("admin", "admin123"));
+
+    $("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      applyUserSession(null);
+      switchTab("view-studio");
+    });
+
+    /* ==================== NAVIGATION ==================== */
+    function switchTab(tabId) {
+      if (tabId === "view-admin" && !isAdmin()) return;
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === tabId));
+      if (tabId === "view-history") loadHistory();
+      if (tabId === "view-admin" && isAdmin()) loadAdminOverview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    $("brand-home").addEventListener("click", e => { e.preventDefault(); switchTab("view-studio"); });
+    $("go-history-btn").addEventListener("click", () => switchTab("view-history"));
+
+    /* ==================== STUDIO UPLOAD & CAMERA ==================== */
+    $("container-preset").addEventListener("change", () => {
+      const [ctype, cm] = $("container-preset").value.split(":");
+      $("container-type").value = ctype;
+      $("plate-cm").value = cm;
+    });
+
+    function setPreview(url, name) {
+      $("upload-preview-img").src = url;
+      $("upload-preview-name").textContent = name;
+      $("upload-empty").classList.add("hidden");
+      $("upload-preview-wrap").classList.remove("hidden");
+    }
+
+    function resetUpload() {
+      $("image-input").value = "";
+      selectedDemo = null;
+      capturedBlob = null;
+      $("upload-empty").classList.remove("hidden");
+      $("upload-preview-wrap").classList.add("hidden");
+    }
+
+    $("pick-file-btn").addEventListener("click", e => { e.stopPropagation(); $("image-input").click(); });
+    $("change-file-btn").addEventListener("click", e => { e.stopPropagation(); $("image-input").click(); });
+    $("upload-box").addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      if ($("upload-preview-wrap").classList.contains("hidden")) $("image-input").click();
+    });
+
+    $("image-input").addEventListener("change", () => {
+      const file = $("image-input").files[0];
+      if (!file) return;
+      selectedDemo = null;
+      capturedBlob = null;
+      setPreview(URL.createObjectURL(file), file.name);
+    });
+
+    ["dragenter", "dragover"].forEach(evt => {
+      $("upload-box").addEventListener(evt, e => { e.preventDefault(); $("upload-box").classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach(evt => {
+      $("upload-box").addEventListener(evt, e => { e.preventDefault(); $("upload-box").classList.remove("dragover"); });
+    });
+    $("upload-box").addEventListener("drop", e => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      $("image-input").files = dt.files;
+      selectedDemo = null;
+      capturedBlob = null;
+      setPreview(URL.createObjectURL(file), file.name);
+    });
+
+    function stopCamera() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+      $("camera-panel").classList.add("hidden");
+    }
+
+    $("open-camera-btn").addEventListener("click", async e => {
+      e.stopPropagation();
+      $("camera-panel").classList.remove("hidden");
+      $("camera-error").classList.add("hidden");
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        $("camera-video").srcObject = activeStream;
+      } catch (err) {
+        $("camera-error").textContent = "Kameraya erişilemedi: " + err.message;
+        $("camera-error").classList.remove("hidden");
+      }
+    });
+
+    $("close-camera-btn").addEventListener("click", stopCamera);
+
+    $("snap-camera-btn").addEventListener("click", () => {
+      const video = $("camera-video");
+      if (!video.videoWidth) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      canvas.toBlob(blob => {
+        capturedBlob = blob;
+        selectedDemo = null;
+        $("image-input").value = "";
+        setPreview(URL.createObjectURL(blob), "Kameradan çekilen fotoğraf");
+        stopCamera();
+      }, "image/jpeg", 0.92);
+    });
+
+    document.querySelectorAll(".demo-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        selectedDemo = chip.dataset.demo;
+        capturedBlob = null;
+        $("image-input").value = "";
+        const label = chip.querySelector("span").textContent;
+        setPreview(`/demo/${selectedDemo}`, `Örnek: ${label}`);
+        if (selectedDemo.includes("tabldot")) {
+          $("plate-mode").value = "four_zone";
+          $("container-preset").value = "tray:36";
+          $("container-type").value = "tray";
+          $("plate-cm").value = "36";
+        } else {
+          $("plate-mode").value = "single";
+          $("container-preset").value = "plate:26";
+          $("container-type").value = "plate";
+          $("plate-cm").value = "26";
+        }
+        runAnalyze();
+      });
+    });
+
+    /* ==================== ANALYZE & RENDER ==================== */
+    async function runAnalyze() {
+      const file = $("image-input").files[0];
+      if (!file && !selectedDemo && !capturedBlob) {
+        showToast("Lütfen önce bir yemek fotoğrafı seçin veya hızlı örneklerden tıklayın.");
+        return;
+      }
+
+      const fd = new FormData();
+      if (capturedBlob) fd.append("image", capturedBlob, "kamera.jpg");
+      else if (file) fd.append("image", file);
+      else fd.append("demo_name", selectedDemo);
+
+      fd.append("plate_mode", $("plate-mode").value);
+      fd.append("container_type", $("container-type").value);
+      fd.append("plate_cm", $("plate-cm").value);
+      fd.append("portion_mult", $("portion-mult").value);
+      fd.append("manual_food", $("manual-food").value);
+
+      $("loading-panel").classList.remove("hidden");
+      $("result-section").classList.add("hidden");
+      $("analyze-btn").disabled = true;
+
+      try {
+        const res = await fetch("/api/analyze", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Analiz başarısız");
+        renderResult(data);
+        if (data.history_entry) loadHistory();
+        $("result-section").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        showToast("Hata: " + err.message);
+      } finally {
+        $("loading-panel").classList.add("hidden");
+        $("analyze-btn").disabled = false;
+      }
+    }
+
+    $("analyze-form").addEventListener("submit", e => {
+      e.preventDefault();
+      runAnalyze();
+    });
+
+    $("new-scan-btn").addEventListener("click", () => {
+      resetUpload();
+      $("result-section").classList.add("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    function updateMacrosSummary(totals) {
+      $("res-kcal").textContent = `${totals.estimated_kcal} kcal`;
+      $("res-kcal-range").textContent = `Aralık: ${totals.kcal_min} – ${totals.kcal_max} kcal`;
+      $("res-grams").textContent = `Toplam: ${Math.round(totals.estimated_grams)} g`;
+
+      const p = Number(totals.protein_g || 0);
+      const k = Number(totals.carbs_g || 0);
+      const y = Number(totals.fat_g || 0);
+      const sum = Math.max(p + k + y, 0.1);
+
+      $("res-protein").textContent = `${p.toFixed(1)} g`;
+      $("res-carbs").textContent = `${k.toFixed(1)} g`;
+      $("res-fat").textContent = `${y.toFixed(1)} g`;
+      $("bar-protein").style.width = `${((p / sum) * 100).toFixed(1)}%`;
+      $("bar-carbs").style.width = `${((k / sum) * 100).toFixed(1)}%`;
+      $("bar-fat").style.width = `${((y / sum) * 100).toFixed(1)}%`;
+    }
+
+    function renderZoneCards(items) {
+      const grid = $("zone-cards-grid");
+      grid.innerHTML = "";
+      (items || []).forEach((it, idx) => {
+        const foodInfo = FOOD_MAP[it.food_key] || {};
+        const thumb = foodInfo.image_url || "/static/food_images/generic_meal.jpg";
+        const tag = it.zone_label || `${idx + 1}. Öğe`;
+        const card = document.createElement("div");
+        card.className = "zone-card";
+        card.innerHTML = `
+          <div class="zone-card-top">
+            <img class="zone-thumb" src="${thumb}" alt="${it.display_name_tr}" />
+            <div>
+              <span class="zone-tag">${tag}</span>
+              <div style="font-weight:700;font-size:0.94rem">${it.display_name_tr}</div>
+            </div>
+          </div>
+          <div class="zone-metrics">
+            <span>~${Math.round(it.estimated_grams)} g</span>
+            <strong>${it.estimated_kcal} kcal</strong>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderEditableList(items) {
+      const container = $("items-edit-list");
+      container.innerHTML = "";
+      const optionsHtml = ALL_FOODS.map(f => `<option value="${f.key}">${f.name}</option>`).join("");
+
+      (items || []).forEach((it, idx) => {
+        const foodInfo = FOOD_MAP[it.food_key] || {};
+        const thumb = foodInfo.image_url || "/static/food_images/generic_meal.jpg";
+        const row = document.createElement("div");
+        row.className = "item-row-card";
+        row.innerHTML = `
+          <img class="item-row-thumb" src="${thumb}" alt="${it.display_name_tr}" />
+          <div><select class="item-row-select" data-idx="${idx}">${optionsHtml}</select></div>
+          <div style="font-size:0.85rem;color:var(--text-secondary)">${Math.round(it.estimated_grams)} g</div>
+          <div style="font-weight:800;color:var(--primary-deep)">${it.estimated_kcal} kcal</div>
+          <div style="font-size:0.78rem;color:var(--muted)">P:${it.protein_g} K:${it.carbs_g} Y:${it.fat_g}</div>
+        `;
+        row.querySelector("select").value = it.food_key in FOOD_MAP ? it.food_key : "generic_meal";
+        container.appendChild(row);
+      });
+    }
+
+    function renderAdminTelemetry(data) {
+      const box = $("admin-result-box");
+      if (!isAdmin()) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+
+      const items = data.items || [];
+      const cal = data.calibration || {};
+      const avgConf = items.length
+        ? Math.round((items.reduce((s, it) => s + Number(it.confidence || 0), 0) / items.length) * 100)
+        : 0;
+
+      $("adm-model").textContent = `${data.model_info?.model_mode || "-"} (${data.model_info?.device || "-"})`;
+      $("adm-calib").textContent = cal.plate_detected
+        ? `${Math.round(cal.detected_diameter_px || 0)} px / ${cal.reference_plate_cm} cm`
+        : "Tahmini Ölçek";
+      $("adm-items").textContent = `${items.length} öğe${data.four_zone_used ? " (4-Bölme)" : ""}`;
+      $("adm-conf").textContent = `%${avgConf}`;
+
+      const tbody = $("adm-physics-tbody");
+      tbody.innerHTML = "";
+      items.forEach((it, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${it.zone_label ? it.zone_label + " — " : (idx + 1) + ". "}</strong>${it.display_name_tr}</td>
+          <td>%${Math.round((it.confidence || 0) * 100)}</td>
+          <td>${Number(it.area_cm2 || 0).toFixed(1)} cm²</td>
+          <td>${Number(it.estimated_volume_cm3 || 0).toFixed(1)} cm³</td>
+          <td>${Math.round(it.estimated_grams || 0)} g</td>
+          <td>${it.kcal_min} – ${it.kcal_max} kcal</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const v = data.visuals || {};
+      $("adm-vis-calib").src = v.calibration || "";
+      $("adm-vis-mask").src = v.mask || "";
+      $("adm-vis-overlay").src = v.overlay || "";
+      $("adm-vis-hsv").src = v.hsv_heatmap || "";
+      $("adm-vis-sobel").src = v.sobel_texture || "";
+      $("adm-vis-seam").src = v.seam_profile || v.clahe_histogram || "";
     }
 
     function renderResult(data) {
-      const cls = data.classification;
-      const totals = data.totals;
-      const calib = data.calibration;
-      const seg = data.segmentation;
-      const prep = data.preprocessing.metrics;
+      currentAnalysis = data;
+      const totals = data.totals || data.calorie_estimation;
+      const items = data.items || [];
 
-      document.getElementById("res-kicker").textContent =
-        data.four_zone_used
-          ? `4-BÖLÜMLÜ TABLDOT ANALİZİ (${data.item_count} DOLU BÖLÜM)`
-          : (data.item_count > 1 ? `KARMA TABAK (${data.item_count} FARKLI YEMEK)` : "TANINAN YEMEK");
-      document.getElementById("res-model-info").textContent =
-        `${cls.model_mode} • İşlem süresi: ${data.elapsed_ms} ms` +
-        (calib.is_tray ? " • Tabldot / Tepsi Kalibrasyonu" : "");
+      $("res-mode-badge").textContent = data.four_zone_used ? "4 Bölmeli Tabldot Analizi" : "Tabak Analizi";
+      $("res-food-name").textContent = totals.summary_name || "-";
+      updateMacrosSummary(totals);
 
-      updateTotalsUI(totals);
-      renderZoneCards(data.zone_diagnostics);
-      renderItemsTable(data.items);
+      $("vis-main-plate").src = data.visuals?.overlay || data.visuals?.calibration || "";
+      renderZoneCards(items);
+      renderEditableList(items);
+      renderAdminTelemetry(data);
 
-      const topkEl = document.getElementById("topk-list");
-      if (data.item_count > 1) {
-        topkEl.innerHTML = data.items.map((it, i) => `
-          <div class="topk-item">
-            <div class="topk-head">
-              <span><span class="color-dot" style="background:${it.color_hex}"></span>${it.zone_title || `#${i + 1}`} → ${it.display_name_tr} <small>(${it.estimated_grams}g • ${it.estimated_kcal} kcal)</small></span>
-              <strong>${((it.confidence || 0) * 100).toFixed(1)}%</strong>
-            </div>
-            <div class="bar"><div class="bar-fill" style="width:${Math.min(100, (it.confidence || 0) * 100)}%; background:${it.color_hex}"></div></div>
-          </div>
-        `).join("");
-      } else {
-        topkEl.innerHTML = cls.top_k.map(item => `
-          <div class="topk-item">
-            <div class="topk-head">
-              <span>${item.display_name_tr} <small>(${item.raw_label})</small></span>
-              <strong>${(item.confidence * 100).toFixed(1)}%</strong>
-            </div>
-            <div class="bar"><div class="bar-fill" style="width:${Math.min(100, item.confidence * 100)}%"></div></div>
-          </div>
-        `).join("");
+      $("result-section").classList.remove("hidden");
+    }
+
+    $("vis-main-plate").addEventListener("click", () => openLightbox($("vis-main-plate").src));
+    document.addEventListener("click", e => {
+      if (e.target.matches(".cv-fig img, .zoomable-img")) openLightbox(e.target.src);
+    });
+
+    $("recalc-btn").addEventListener("click", async () => {
+      if (!currentAnalysis?.items) return;
+      const updatedItems = [...$("items-edit-list").querySelectorAll(".item-row-select")].map((sel, idx) => ({
+        food_key: sel.value,
+        area_cm2: currentAnalysis.items[idx].area_cm2,
+        color_hex: currentAnalysis.items[idx].color_hex || "#0ea5e9",
+      }));
+
+      const res = await fetch("/api/recalculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plate_detected: Boolean(currentAnalysis.calibration?.plate_detected ?? true),
+          portion_mult: Number($("portion-mult").value || 1),
+          items: updatedItems,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast("Güncellenemedi.");
+
+      currentAnalysis.items = data.items.map((it, idx) => ({ ...currentAnalysis.items[idx], ...it }));
+      currentAnalysis.totals = data.totals;
+      $("res-food-name").textContent = data.totals.summary_name;
+      updateMacrosSummary(data.totals);
+      renderZoneCards(currentAnalysis.items);
+      renderEditableList(currentAnalysis.items);
+      renderAdminTelemetry(currentAnalysis);
+      showToast("Kalori değerleri güncellendi.");
+    });
+
+    /* ==================== BESİN KÜTÜPHANESİ & ADMIN RESİM YÜKLEME ==================== */
+    function initLibrary() {
+      const catCounts = { all: ALL_FOODS.length };
+      ALL_FOODS.forEach(f => { catCounts[f.category] = (catCounts[f.category] || 0) + 1; });
+
+      const catWrap = $("library-categories");
+      catWrap.innerHTML = "";
+      Object.keys(CATEGORY_LABELS).forEach(cat => {
+        if (!catCounts[cat]) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-pill" + (cat === activeCategory ? " active" : "");
+        btn.textContent = `${CATEGORY_LABELS[cat]} (${catCounts[cat]})`;
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          renderLibraryGrid();
+        });
+        catWrap.appendChild(btn);
+      });
+      renderLibraryGrid();
+    }
+
+    function renderLibraryGrid() {
+      const q = ($("library-search").value || "").trim().toLocaleLowerCase("tr");
+      const sortBy = $("library-sort").value;
+
+      let list = ALL_FOODS.filter(f => {
+        const matchCat = activeCategory === "all" || f.category === activeCategory;
+        const matchText = !q || f.name.toLocaleLowerCase("tr").includes(q) || f.key.includes(q);
+        return matchCat && matchText;
+      });
+
+      if (sortBy === "kcal_asc") list.sort((a, b) => a.kcal_per_100g - b.kcal_per_100g);
+      else if (sortBy === "kcal_desc") list.sort((a, b) => b.kcal_per_100g - a.kcal_per_100g);
+      else if (sortBy === "protein_desc") list.sort((a, b) => b.protein_per_100g - a.protein_per_100g);
+      else list.sort((a, b) => a.name.localeCompare(b.name, "tr"));
+
+      $("library-result-count").textContent = `${list.length} yemek`;
+      const grid = $("food-cards-grid");
+      grid.innerHTML = "";
+
+      if (!list.length) {
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:32px;">Aramanıza uygun yemek bulunamadı.</p>`;
+        return;
       }
 
-      document.getElementById("metrics-grid").innerHTML = `
-        <div class="metric-pill"><span>Kap / Tabak Tespiti</span><strong>${calib.plate_detected ? "Başarılı" : "Varsayılan Çerçeve"} (${calib.method})</strong></div>
-        <div class="metric-pill"><span>Ölçek Kalibrasyonu</span><strong>${calib.px_per_cm} px/cm (${calib.detected_diameter_px} px)</strong></div>
-        <div class="metric-pill"><span>Segmentasyon</span><strong>${seg.method_used} (${seg.region_count} öğe)</strong></div>
-        <div class="metric-pill"><span>Doluluk Oranı</span><strong>%${(seg.plate_fill_ratio * 100).toFixed(1)}</strong></div>
-        <div class="metric-pill"><span>Keskinlik (Laplacian)</span><strong>${prep.sharpness_laplacian}</strong></div>
-        <div class="metric-pill"><span>Parlaklık / Kontrast</span><strong>${prep.mean_brightness} / ${prep.rms_contrast}</strong></div>
-      `;
-
-      const primary = data.items[0];
-      const f = primary.formula_breakdown;
-      document.getElementById("formula-box").innerHTML = `
-        <strong>Örnek Hesaplama (${primary.zone_title || "#1"} ${primary.display_name_tr}):</strong>
-        V = Alan (${f.area_cm2} cm²) × Yükseklik (${f.thickness_cm} cm) × Şekil (${f.shape_factor})
-        → Kütle = V × Özkütle (${f.density_g_per_cm3} g/cm³) = <strong>${primary.estimated_grams} g</strong>
-        → Enerji = (${primary.estimated_grams} / 100) × ${f.kcal_per_100g} kcal = <strong>${primary.estimated_kcal} kcal</strong>
-        ${data.item_count > 1 ? ` • <strong>Tüm bölmeler toplanarak ${totals.estimated_kcal} kcal hesaplandı.</strong>` : ""}
-      `;
-
-      const v = data.visuals;
-      document.getElementById("vis-master-orig").src = v.original;
-      document.getElementById("vis-master-final").src = v.contours;
-      document.getElementById("vis-original").src = v.original;
-      document.getElementById("vis-preprocessed").src = v.preprocessed;
-      document.getElementById("vis-histogram").src = v.clahe_histogram;
-      document.getElementById("vis-hsv").src = v.hsv_heatmap;
-      document.getElementById("vis-sobel").src = v.sobel_texture;
-      document.getElementById("vis-edges").src = v.edges;
-      document.getElementById("vis-calibration").src = v.calibration;
-      document.getElementById("vis-seam").src = v.seam_profile;
-      document.getElementById("vis-mask").src = v.segmentation_mask;
-      document.getElementById("vis-contours").src = v.contours;
-
-      resultsArea.classList.remove("hidden");
+      const adminMode = isAdmin();
+      list.forEach(item => {
+        const portionKcal = Math.round((item.kcal_per_100g * item.standard_portion_g) / 100);
+        const card = document.createElement("article");
+        card.className = "food-card";
+        card.innerHTML = `
+          <div class="food-card-media">
+            <img src="${item.image_url}" alt="${item.name}" loading="lazy" />
+            <span class="food-card-cat">${CATEGORY_LABELS[item.category] || item.category}</span>
+            <span class="food-card-kcal">${Math.round(item.kcal_per_100g)} kcal/100g</span>
+          </div>
+          <div class="food-card-body">
+            <h3 class="food-card-title">${item.name}</h3>
+            <div style="font-size:0.81rem;color:var(--muted)">1 Porsiyon (${item.standard_portion_g}g): <strong>${portionKcal} kcal</strong></div>
+            <div class="food-card-macros">
+              <span class="macro-p">P: ${item.protein_per_100g}g</span>
+              <span class="macro-k">K: ${item.carbs_per_100g}g</span>
+              <span class="macro-y">Y: ${item.fat_per_100g}g</span>
+            </div>
+            ${adminMode ? `<button type="button" class="admin-card-upload-btn" data-upload-key="${item.key}">+ Resim Yükle / Değiştir</button>` : ""}
+          </div>
+        `;
+        card.querySelector(".food-card-media").addEventListener("click", () => openFoodModal(item));
+        card.querySelector(".food-card-title").addEventListener("click", () => openFoodModal(item));
+        const upBtn = card.querySelector("[data-upload-key]");
+        if (upBtn) {
+          upBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            pendingUploadFoodKey = item.key;
+            $("admin-card-file-input").click();
+          });
+        }
+        grid.appendChild(card);
+      });
     }
+
+    $("library-search").addEventListener("input", renderLibraryGrid);
+    $("library-sort").addEventListener("change", renderLibraryGrid);
+
+    async function uploadFoodImageFile(foodKey, file) {
+      const fd = new FormData();
+      fd.append("image", file);
+      const res = await fetch(`/api/admin/food-image/${foodKey}`, { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Fotoğraf yüklenemedi.");
+        return null;
+      }
+      if (FOOD_MAP[foodKey]) FOOD_MAP[foodKey].image_url = data.image_url;
+      ALL_FOODS = ALL_FOODS.map(f => (f.key === foodKey ? { ...f, image_url: data.image_url } : f));
+      renderLibraryGrid();
+      if (activeModalFood && activeModalFood.key === foodKey) {
+        $("modal-food-img").src = data.image_url;
+      }
+      showToast("Yeni yemek fotoğrafı kalıcı olarak kaydedildi!");
+      return data.image_url;
+    }
+
+    $("admin-card-file-input").addEventListener("change", async () => {
+      const file = $("admin-card-file-input").files[0];
+      const key = pendingUploadFoodKey;
+      $("admin-card-file-input").value = "";
+      if (!file || !key) return;
+      await uploadFoodImageFile(key, file);
+    });
+
+    function openFoodModal(item) {
+      activeModalFood = item;
+      const mult = item.standard_portion_g / 100;
+      $("modal-food-img").src = item.image_url;
+      $("modal-food-img").alt = item.name;
+      $("modal-food-cat").textContent = CATEGORY_LABELS[item.category] || item.category;
+      $("modal-food-title").textContent = item.name;
+      $("modal-food-portion-note").textContent = `Standart 1 porsiyon yaklaşık ${item.standard_portion_g} gramdır.`;
+
+      $("nf-100-kcal").textContent = `${Math.round(item.kcal_per_100g)} kcal`;
+      $("nf-100-p").textContent = `${item.protein_per_100g} g`;
+      $("nf-100-k").textContent = `${item.carbs_per_100g} g`;
+      $("nf-100-y").textContent = `${item.fat_per_100g} g`;
+
+      $("nf-port-title").textContent = `1 Porsiyon (~${item.standard_portion_g}g)`;
+      $("nf-port-kcal").textContent = `${Math.round(item.kcal_per_100g * mult)} kcal`;
+      $("nf-port-p").textContent = `${(item.protein_per_100g * mult).toFixed(1)} g`;
+      $("nf-port-k").textContent = `${(item.carbs_per_100g * mult).toFixed(1)} g`;
+      $("nf-port-y").textContent = `${(item.fat_per_100g * mult).toFixed(1)} g`;
+
+      const adminBox = $("modal-admin-edit");
+      if (isAdmin()) {
+        adminBox.classList.remove("hidden");
+        $("edit-food-name").value = item.name;
+        $("edit-food-portion").value = item.standard_portion_g;
+        $("edit-food-kcal").value = item.kcal_per_100g;
+        $("edit-food-p").value = item.protein_per_100g;
+        $("edit-food-k").value = item.carbs_per_100g;
+        $("edit-food-y").value = item.fat_per_100g;
+      } else {
+        adminBox.classList.add("hidden");
+      }
+      $("food-modal").classList.remove("hidden");
+    }
+
+    $("close-food-modal").addEventListener("click", () => $("food-modal").classList.add("hidden"));
+    $("food-modal").addEventListener("click", e => {
+      if (e.target === $("food-modal")) $("food-modal").classList.add("hidden");
+    });
+
+    $("modal-admin-upload-btn").addEventListener("click", () => $("modal-admin-file").click());
+    $("modal-admin-file").addEventListener("change", async () => {
+      const file = $("modal-admin-file").files[0];
+      $("modal-admin-file").value = "";
+      if (!file || !activeModalFood) return;
+      await uploadFoodImageFile(activeModalFood.key, file);
+    });
+
+    $("modal-admin-save-btn").addEventListener("click", async () => {
+      if (!activeModalFood) return;
+      const key = activeModalFood.key;
+      const res = await fetch(`/api/admin/food/${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: $("edit-food-name").value,
+          standard_portion_g: $("edit-food-portion").value,
+          kcal_per_100g: $("edit-food-kcal").value,
+          protein_per_100g: $("edit-food-p").value,
+          carbs_per_100g: $("edit-food-k").value,
+          fat_per_100g: $("edit-food-y").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || "Kaydedilemedi.");
+      FOOD_MAP[key] = data.food;
+      ALL_FOODS = ALL_FOODS.map(f => (f.key === key ? data.food : f));
+      renderLibraryGrid();
+      openFoodModal(data.food);
+      showToast("Besin bilgileri kalıcı olarak güncellendi!");
+    });
+
+    /* ==================== GEÇMİŞ (SERVER SQLITE) ==================== */
+    async function loadHistory() {
+      if (!CURRENT_USER) return;
+      const res = await fetch("/api/history");
+      if (!res.ok) return;
+      const data = await res.json();
+      const entries = data.entries || [];
+      const goal = Number(data.daily_goal || 2000);
+
+      $("daily-goal-input").value = goal;
+      $("nav-history-count").textContent = entries.length;
+
+      const totalKcal = entries.reduce((s, e) => s + Number(e.total_kcal || 0), 0);
+      const totalP = entries.reduce((s, e) => s + Number(e.protein_g || 0), 0);
+      const totalK = entries.reduce((s, e) => s + Number(e.carbs_g || 0), 0);
+      const totalY = entries.reduce((s, e) => s + Number(e.fat_g || 0), 0);
+
+      $("daily-total-kcal").textContent = `${Math.round(totalKcal)} kcal`;
+      const rem = Math.max(0, Math.round(goal - totalKcal));
+      $("daily-goal-text").textContent = `Günlük hedef: ${goal} kcal • Kalan: ${rem} kcal`;
+      $("daily-progress-fill").style.width = `${Math.min(100, (totalKcal / Math.max(goal, 1)) * 100).toFixed(1)}%`;
+
+      $("daily-protein").textContent = `${totalP.toFixed(1)} g`;
+      $("daily-carbs").textContent = `${totalK.toFixed(1)} g`;
+      $("daily-fat").textContent = `${totalY.toFixed(1)} g`;
+
+      const grid = $("history-cards-grid");
+      grid.innerHTML = "";
+      if (!entries.length) {
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:26px;">Henüz geçmiş kaydınız yok. Fotoğraf analiz ettiğinizde görseliyle birlikte otomatik buraya kaydedilir.</p>`;
+        return;
+      }
+
+      entries.forEach(entry => {
+        const card = document.createElement("div");
+        card.className = "history-card";
+        card.innerHTML = `
+          <img src="${entry.image_url}" alt="${entry.summary_name}" />
+          <div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:3px">${entry.created_at}</div>
+            <strong style="display:block;font-size:1rem;margin-bottom:5px">${entry.summary_name}</strong>
+            <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">
+              <strong>${entry.total_kcal} kcal</strong> • ${Math.round(entry.total_grams)} g • P:${entry.protein_g}g K:${entry.carbs_g}g Y:${entry.fat_g}g
+            </div>
+            <button type="button" class="btn-danger-soft" data-del-id="${entry.id}">Kaydı Sil</button>
+          </div>
+        `;
+        card.querySelector("img").addEventListener("click", () => openLightbox(entry.image_url));
+        card.querySelector("[data-del-id]").addEventListener("click", async () => {
+          await fetch(`/api/history/${entry.id}`, { method: "DELETE" });
+          loadHistory();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    $("modal-add-history-btn").addEventListener("click", async () => {
+      if (!activeModalFood) return;
+      const f = activeModalFood;
+      const mult = f.standard_portion_g / 100;
+      const res = await fetch("/api/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary_name: f.name,
+          total_kcal: Math.round(f.kcal_per_100g * mult),
+          total_grams: f.standard_portion_g,
+          protein_g: Number((f.protein_per_100g * mult).toFixed(1)),
+          carbs_g: Number((f.carbs_per_100g * mult).toFixed(1)),
+          fat_g: Number((f.fat_per_100g * mult).toFixed(1)),
+          image_url: f.image_url,
+          plate_mode: "library",
+        }),
+      });
+      if (res.ok) {
+        $("food-modal").classList.add("hidden");
+        loadHistory();
+        showToast(`"${f.name}" geçmişine kaydedildi!`);
+      }
+    });
+
+    $("save-goal-btn").addEventListener("click", async () => {
+      const res = await fetch("/api/history/goal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daily_goal: Number($("daily-goal-input").value || 2000) }),
+      });
+      if (res.ok) {
+        loadHistory();
+        showToast("Günlük kalori hedefi güncellendi.");
+      }
+    });
+
+    $("clear-history-btn").addEventListener("click", async () => {
+      await fetch("/api/history", { method: "DELETE" });
+      loadHistory();
+    });
+
+    /* ==================== ADMIN OVERVIEW ==================== */
+    async function loadAdminOverview() {
+      if (!isAdmin()) return;
+      const res = await fetch("/api/admin/overview");
+      if (!res.ok) return;
+      const data = await res.json();
+      const ev = data.evaluation || {};
+      const st = data.storage || {};
+
+      $("ov-plate-err").textContent = ev.mean_plate_error_pct != null ? `%${Number(ev.mean_plate_error_pct).toFixed(2)}` : "-";
+      $("ov-iou").textContent = ev.mean_iou != null ? Number(ev.mean_iou).toFixed(3) : "-";
+      $("ov-mape").textContent = ev.calorie_mape_pct != null ? `%${Number(ev.calorie_mape_pct).toFixed(1)}` : "-";
+      $("ov-users").textContent = `${st.user_count || 0} / ${st.history_count || 0}`;
+
+      const tbody = $("admin-recent-logs-tbody");
+      tbody.innerHTML = "";
+      (st.recent_logs || []).forEach(log => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><img src="${log.image_url}" alt="" style="width:46px;height:34px;object-fit:cover;border-radius:6px" class="zoomable-img" /></td>
+          <td><strong>${log.username}</strong></td>
+          <td>${log.summary_name}</td>
+          <td><strong>${log.total_kcal} kcal</strong></td>
+          <td>${log.plate_mode}</td>
+          <td>${log.created_at}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    $("refresh-admin-btn").addEventListener("click", loadAdminOverview);
+
+    initLibrary();
+    applyUserSession(CURRENT_USER);
   </script>
 </body>
 </html>
