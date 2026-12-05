@@ -38,7 +38,7 @@
     "protein_per_100g": 6.2,
     "carbs_per_100g": 20.5,
     "fat_per_100g": 7.8,
-    "density_g_per_cm3": 0.80,
+    "density_g_per_cm3": 0.8,
     "typical_thickness_cm": 2.5,
     "shape_factor": 0.74,
     "standard_portion_g": 270,
@@ -86,7 +86,7 @@
     "protein_per_100g": 7.4,
     "carbs_per_100g": 20.4,
     "fat_per_100g": 5.1,
-    "density_g_per_cm3": 0.80,
+    "density_g_per_cm3": 0.8,
     "typical_thickness_cm": 2.6,
     "shape_factor": 0.74,
     "standard_portion_g": 280,
@@ -325,7 +325,7 @@
     "fat_per_100g": 3.8,
     "density_g_per_cm3": 0.96,
     "typical_thickness_cm": 2.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 250,
     "clip_prompts": [
       "Turkish chickpea stew nohut yemegi cooked in tomato sauce",
@@ -341,7 +341,7 @@
     "fat_per_100g": 2.6,
     "density_g_per_cm3": 0.96,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 240,
     "clip_prompts": [
       "Turkish green lentil stew yesil mercimek yemegi in tomato broth"
@@ -356,7 +356,7 @@
     "fat_per_100g": 4.3,
     "density_g_per_cm3": 0.95,
     "typical_thickness_cm": 2.2,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 200,
     "clip_prompts": [
       "Turkish pinto beans in olive oil barbunya pilaki with diced carrots and parsley"
@@ -387,7 +387,7 @@
     "fat_per_100g": 3.2,
     "density_g_per_cm3": 0.92,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 240,
     "clip_prompts": [
       "Turkish green peas stew with diced potatoes and carrots in tomato sauce"
@@ -402,7 +402,7 @@
     "fat_per_100g": 4.1,
     "density_g_per_cm3": 0.88,
     "typical_thickness_cm": 2.0,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 230,
     "clip_prompts": [
       "Turkish cooked spinach stew with rice and yogurt",
@@ -448,7 +448,7 @@
     "fat_per_100g": 3.6,
     "density_g_per_cm3": 0.88,
     "typical_thickness_cm": 2.3,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 230,
     "clip_prompts": [
       "Turkish okra stew bamya cooked in tomato sauce"
@@ -507,7 +507,7 @@
     "protein_per_100g": 4.6,
     "carbs_per_100g": 5.6,
     "fat_per_100g": 9.4,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 2.6,
     "shape_factor": 0.82,
     "standard_portion_g": 260,
@@ -553,7 +553,7 @@
     "protein_per_100g": 3.4,
     "carbs_per_100g": 22.5,
     "fat_per_100g": 6.5,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 2.2,
     "shape_factor": 0.75,
     "standard_portion_g": 200,
@@ -601,7 +601,7 @@
     "protein_per_100g": 11.8,
     "carbs_per_100g": 31.2,
     "fat_per_100g": 9.4,
-    "density_g_per_cm3": 0.60,
+    "density_g_per_cm3": 0.6,
     "typical_thickness_cm": 1.3,
     "shape_factor": 0.85,
     "standard_portion_g": 260,
@@ -619,7 +619,7 @@
     "fat_per_100g": 11.2,
     "density_g_per_cm3": 0.82,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 350,
     "clip_prompts": [
       "Turkish iskender kebab thinly sliced doner meat in tomato sauce with yogurt on side",
@@ -635,7 +635,7 @@
     "fat_per_100g": 12.8,
     "density_g_per_cm3": 0.84,
     "typical_thickness_cm": 2.6,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 320,
     "clip_prompts": [
       "Turkish beyti kebab sliced lavash wrapped meat rolls arranged in circle with yogurt and tomato sauce"
@@ -658,7 +658,7 @@
     ]
   },
   "doner_kebap": {
-    "display_name_tr": "Döner Kebap (Porsiyon / Dürüm)",
+    "display_name_tr": "Döner  (Porsiyon / Dürüm)",
     "category": "turkish_main",
     "kcal_per_100g": 238.0,
     "protein_per_100g": 16.2,
@@ -682,7 +682,7 @@
     "fat_per_100g": 11.2,
     "density_g_per_cm3": 0.92,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 270,
     "clip_prompts": [
       "Turkish alinazik kebab grilled minced meat over smoked eggplant garlic yogurt puree"
@@ -713,7 +713,7 @@
     "fat_per_100g": 7.8,
     "density_g_per_cm3": 0.94,
     "typical_thickness_cm": 2.6,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 280,
     "clip_prompts": [
       "Turkish izmir kofte baked meatballs with potato wedges and green peppers in tomato sauce"
@@ -728,7 +728,7 @@
     "fat_per_100g": 5.5,
     "density_g_per_cm3": 0.98,
     "typical_thickness_cm": 2.6,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 270,
     "clip_prompts": [
       "Turkish sulu kofte small round meatballs stewed with diced potatoes and carrots in broth"
@@ -791,7 +791,7 @@
     "fat_per_100g": 17.2,
     "density_g_per_cm3": 0.86,
     "typical_thickness_cm": 2.8,
-    "shape_factor": 0.70,
+    "shape_factor": 0.7,
     "standard_portion_g": 220,
     "clip_prompts": [
       "grilled or roasted chicken wings and drumsticks on a plate"
@@ -836,7 +836,7 @@
     "fat_per_100g": 13.5,
     "density_g_per_cm3": 0.96,
     "typical_thickness_cm": 2.2,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 220,
     "clip_prompts": [
       "Turkish beef saute kavurma diced lamb or beef meat with peppers and tomatoes",
@@ -868,7 +868,7 @@
     "fat_per_100g": 11.4,
     "density_g_per_cm3": 0.94,
     "typical_thickness_cm": 2.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 280,
     "clip_prompts": [
       "Turkish hunkar begendi beef stew served on creamy roasted eggplant puree",
@@ -882,7 +882,7 @@
     "protein_per_100g": 5.2,
     "carbs_per_100g": 31.0,
     "fat_per_100g": 4.5,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 2.0,
     "shape_factor": 0.72,
     "standard_portion_g": 180,
@@ -900,7 +900,7 @@
     "fat_per_100g": 9.8,
     "density_g_per_cm3": 0.78,
     "typical_thickness_cm": 3.0,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 220,
     "clip_prompts": [
       "Turkish tantuni finely chopped sauteed beef wrap or open plate with sumac tomatoes parsley"
@@ -974,7 +974,7 @@
     "protein_per_100g": 13.8,
     "carbs_per_100g": 1.2,
     "fat_per_100g": 17.8,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 1.4,
     "shape_factor": 0.85,
     "standard_portion_g": 175,
@@ -1070,7 +1070,7 @@
     "fat_per_100g": 8.9,
     "density_g_per_cm3": 0.62,
     "typical_thickness_cm": 0.9,
-    "shape_factor": 0.90,
+    "shape_factor": 0.9,
     "standard_portion_g": 200,
     "clip_prompts": [
       "Turkish gozleme folded grilled flatbread with char spots cut into pieces",
@@ -1101,7 +1101,7 @@
     "fat_per_100g": 4.2,
     "density_g_per_cm3": 0.52,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.70,
+    "shape_factor": 0.7,
     "standard_portion_g": 110,
     "clip_prompts": [
       "Turkish sesame crusted circular bread ring simit",
@@ -1109,18 +1109,35 @@
     ]
   },
   "pogaca": {
-    "display_name_tr": "Poğaça / Açma",
+    "display_name_tr": "Poğaça",
     "category": "pastry",
     "kcal_per_100g": 318.0,
     "protein_per_100g": 7.8,
     "carbs_per_100g": 38.5,
     "fat_per_100g": 14.5,
-    "density_g_per_cm3": 0.50,
+    "density_g_per_cm3": 0.5,
     "typical_thickness_cm": 3.4,
     "shape_factor": 0.74,
     "standard_portion_g": 120,
     "clip_prompts": [
-      "Turkish golden baked savory pastry buns pogaca or soft ring acma with sesame seeds"
+      "Turkish golden baked stuffed pastry buns pogaca with sesame seeds",
+      "soft round baked Turkish pogaca cheese pastry"
+    ]
+  },
+  "acma": {
+    "display_name_tr": "Açma",
+    "category": "pastry",
+    "kcal_per_100g": 335.0,
+    "protein_per_100g": 7.5,
+    "carbs_per_100g": 41.0,
+    "fat_per_100g": 15.5,
+    "density_g_per_cm3": 0.48,
+    "typical_thickness_cm": 3.2,
+    "shape_factor": 0.72,
+    "standard_portion_g": 110,
+    "clip_prompts": [
+      "Turkish soft buttery twisted ring bagel pastry acma with sesame or nigella seeds",
+      "golden soft ring-shaped Turkish acma bread bun"
     ]
   },
   "tost": {
@@ -1165,7 +1182,7 @@
     "fat_per_100g": 18.2,
     "density_g_per_cm3": 0.76,
     "typical_thickness_cm": 2.2,
-    "shape_factor": 0.90,
+    "shape_factor": 0.9,
     "standard_portion_g": 180,
     "clip_prompts": [
       "Turkish kunefe crispy shredded kadayif pastry dessert with green pistachio and clotted cream",
@@ -1212,7 +1229,7 @@
     "fat_per_100g": 7.8,
     "density_g_per_cm3": 0.84,
     "typical_thickness_cm": 3.6,
-    "shape_factor": 0.90,
+    "shape_factor": 0.9,
     "standard_portion_g": 170,
     "clip_prompts": [
       "Turkish trilece tres leches sponge cake slice with glossy caramel glaze and white stripes"
@@ -1227,7 +1244,7 @@
     "fat_per_100g": 7.6,
     "density_g_per_cm3": 0.85,
     "typical_thickness_cm": 3.0,
-    "shape_factor": 0.90,
+    "shape_factor": 0.9,
     "standard_portion_g": 140,
     "clip_prompts": [
       "Turkish yellow semolina sponge cake soaked in syrup topped with coconut or pistachio"
@@ -1242,7 +1259,7 @@
     "fat_per_100g": 12.5,
     "density_g_per_cm3": 0.82,
     "typical_thickness_cm": 2.4,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 130,
     "clip_prompts": [
       "Turkish sekerpare oval syrup soaked semolina cookies with hazelnut in the center"
@@ -1264,7 +1281,7 @@
     ]
   },
   "profiterol": {
-    "display_name_tr": "Profiterol / Magnolia",
+    "display_name_tr": "Profiterol",
     "category": "dessert",
     "kcal_per_100g": 248.0,
     "protein_per_100g": 4.5,
@@ -1276,7 +1293,23 @@
     "standard_portion_g": 160,
     "clip_prompts": [
       "profiteroles cream puffs covered in rich dark chocolate sauce in a bowl",
-      "layered strawberry banana biscuit pudding magnolia dessert in glass cup"
+      "chocolate profiterole dessert"
+    ]
+  },
+  "magnolia": {
+    "display_name_tr": "Magnolia",
+    "category": "dessert",
+    "kcal_per_100g": 215.0,
+    "protein_per_100g": 4.0,
+    "carbs_per_100g": 25.5,
+    "fat_per_100g": 10.5,
+    "density_g_per_cm3": 0.82,
+    "typical_thickness_cm": 4.2,
+    "shape_factor": 0.85,
+    "standard_portion_g": 180,
+    "clip_prompts": [
+      "layered vanilla magnolia pudding with sliced strawberries bananas and crushed biscuits in a glass cup",
+      "Turkish magnolia muhallebi cup dessert with fruit and biscuit crumbs"
     ]
   },
   "irmik_helvasi": {
@@ -1456,7 +1489,7 @@
     "fat_per_100g": 9.8,
     "density_g_per_cm3": 0.58,
     "typical_thickness_cm": 1.2,
-    "shape_factor": 0.90,
+    "shape_factor": 0.9,
     "standard_portion_g": 240,
     "clip_prompts": [
       "whole or sliced baked pizza with tomato sauce and melted mozzarella cheese",
@@ -1472,7 +1505,7 @@
     "fat_per_100g": 14.0,
     "density_g_per_cm3": 0.65,
     "typical_thickness_cm": 5.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 215,
     "clip_prompts": [
       "cheeseburger or hamburger with sesame bun beef patty lettuce and cheese",
@@ -1565,7 +1598,7 @@
     "fat_per_100g": 13.8,
     "density_g_per_cm3": 0.82,
     "typical_thickness_cm": 1.8,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 220,
     "clip_prompts": [
       "Turkish pan fried anchovies arranged in a circle hamsi tava with cornmeal crust and lemon"
@@ -1611,7 +1644,7 @@
     "fat_per_100g": 8.8,
     "density_g_per_cm3": 0.94,
     "typical_thickness_cm": 2.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 260,
     "clip_prompts": [
       "creamy yellow chicken curry sauce dish in a bowl or plate"
@@ -1640,7 +1673,7 @@
     "protein_per_100g": 4.9,
     "carbs_per_100g": 49.0,
     "fat_per_100g": 22.0,
-    "density_g_per_cm3": 0.50,
+    "density_g_per_cm3": 0.5,
     "typical_thickness_cm": 2.8,
     "shape_factor": 0.72,
     "standard_portion_g": 80,
@@ -1733,7 +1766,7 @@
     "protein_per_100g": 0.9,
     "carbs_per_100g": 11.8,
     "fat_per_100g": 0.1,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 6.0,
     "shape_factor": 0.65,
     "standard_portion_g": 180,
@@ -1788,7 +1821,7 @@
     ]
   },
   "karpuz": {
-    "display_name_tr": "Karpuz / Kavun",
+    "display_name_tr": "Karpuz",
     "category": "fruit",
     "kcal_per_100g": 30.0,
     "protein_per_100g": 0.6,
@@ -1799,7 +1832,24 @@
     "shape_factor": 0.74,
     "standard_portion_g": 220,
     "clip_prompts": [
-      "sliced red watermelon wedges with green rind or yellow cantaloupe melon slices on plate"
+      "fresh sliced red watermelon wedges with green rind and black seeds on plate",
+      "Turkish karpuz red watermelon slices"
+    ]
+  },
+  "kavun": {
+    "display_name_tr": "Kavun",
+    "category": "fruit",
+    "kcal_per_100g": 34.0,
+    "protein_per_100g": 0.8,
+    "carbs_per_100g": 8.2,
+    "fat_per_100g": 0.2,
+    "density_g_per_cm3": 0.94,
+    "typical_thickness_cm": 2.6,
+    "shape_factor": 0.74,
+    "standard_portion_g": 220,
+    "clip_prompts": [
+      "yellow orange cantaloupe honeydew melon slices on a plate",
+      "Turkish kavun sliced golden sweet melon wedges"
     ]
   },
   "kivi": {
@@ -1886,14 +1936,14 @@
     "fat_per_100g": 0.0,
     "density_g_per_cm3": 1.0,
     "typical_thickness_cm": 3.0,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 200,
     "clip_prompts": [
       "sealed plastic cup of drinking water or water bottle on cafeteria tray"
     ]
   },
   "link": {
-    "display_name_tr": "Meyve Suyu (Kutu / Link)",
+    "display_name_tr": "Meyve Suyu (Kutu)",
     "category": "beverage",
     "kcal_per_100g": 45.0,
     "protein_per_100g": 0.2,
@@ -1901,7 +1951,7 @@
     "fat_per_100g": 0.0,
     "density_g_per_cm3": 1.04,
     "typical_thickness_cm": 3.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 200,
     "clip_prompts": [
       "small tetra pak fruit juice box or plastic fruit drink cup on tray"
@@ -1976,7 +2026,7 @@
     "fat_per_100g": 6.2,
     "density_g_per_cm3": 0.98,
     "typical_thickness_cm": 2.6,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 280,
     "clip_prompts": [
       "Turkish boiled meat or chicken stew haslama with potato chunks and carrots in clear broth"
@@ -2021,7 +2071,7 @@
     "fat_per_100g": 3.8,
     "density_g_per_cm3": 0.94,
     "typical_thickness_cm": 2.5,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 260,
     "clip_prompts": [
       "Turkish mixed vegetable stew turlu with eggplant zucchini potatoes green beans in tomato sauce"
@@ -2073,22 +2123,6 @@
       "thick creamy yellow Turkish broth soup in a bowl with red chili oil drizzle"
     ]
   },
-  "havuc_corbasi": {
-    "display_name_tr": "Havuç Çorbası",
-    "category": "soup",
-    "kcal_per_100g": 44.0,
-    "protein_per_100g": 1.2,
-    "carbs_per_100g": 6.8,
-    "fat_per_100g": 1.5,
-    "density_g_per_cm3": 1.02,
-    "typical_thickness_cm": 2.0,
-    "shape_factor": 0.62,
-    "standard_portion_g": 250,
-    "clip_prompts": [
-      "bright orange creamy blended carrot soup in a bowl",
-      "Turkish havuc corbasi smooth carrot puree soup"
-    ]
-  },
   "sehriye_pilavi": {
     "display_name_tr": "Şehriye Pilavı",
     "category": "side_dish",
@@ -2114,7 +2148,7 @@
     "fat_per_100g": 12.2,
     "density_g_per_cm3": 0.96,
     "typical_thickness_cm": 2.0,
-    "shape_factor": 0.80,
+    "shape_factor": 0.8,
     "standard_portion_g": 210,
     "clip_prompts": [
       "Turkish sliced beef meatloaf rosto kofte in brown tomato gravy with mashed potatoes or peas",
@@ -2128,7 +2162,7 @@
     "protein_per_100g": 13.2,
     "carbs_per_100g": 13.8,
     "fat_per_100g": 16.5,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 2.4,
     "shape_factor": 0.75,
     "standard_portion_g": 180,
@@ -2206,7 +2240,7 @@
     "protein_per_100g": 2.1,
     "carbs_per_100g": 13.5,
     "fat_per_100g": 11.8,
-    "density_g_per_cm3": 0.80,
+    "density_g_per_cm3": 0.8,
     "typical_thickness_cm": 2.2,
     "shape_factor": 0.76,
     "standard_portion_g": 220,
@@ -2251,7 +2285,7 @@
     "protein_per_100g": 0.4,
     "carbs_per_100g": 3.2,
     "fat_per_100g": 0.2,
-    "density_g_per_cm3": 0.90,
+    "density_g_per_cm3": 0.9,
     "typical_thickness_cm": 2.0,
     "shape_factor": 0.72,
     "standard_portion_g": 100,

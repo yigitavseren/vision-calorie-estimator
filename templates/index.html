@@ -947,7 +947,7 @@
         ? Math.round((items.reduce((s, it) => s + Number(it.confidence || 0), 0) / items.length) * 100)
         : 0;
 
-      $("adm-model").textContent = `${data.model_info?.model_mode || "-"} (${data.model_info?.device || "-"})`;
+      $("adm-model").textContent = `${data.classification?.model_mode || "-"} (${(data.classification?.device || "-").toUpperCase()})`;
       $("adm-calib").textContent = cal.plate_detected
         ? `${Math.round(cal.detected_diameter_px || 0)} px / ${cal.reference_plate_cm} cm`
         : "Tahmini Ölçek";
@@ -971,8 +971,8 @@
 
       const v = data.visuals || {};
       $("adm-vis-calib").src = v.calibration || "";
-      $("adm-vis-mask").src = v.mask || "";
-      $("adm-vis-overlay").src = v.overlay || "";
+      $("adm-vis-mask").src = v.segmentation_mask || v.calibration || "";
+      $("adm-vis-overlay").src = v.contours || v.segmentation_mask || "";
       $("adm-vis-hsv").src = v.hsv_heatmap || "";
       $("adm-vis-sobel").src = v.sobel_texture || "";
       $("adm-vis-seam").src = v.seam_profile || v.clahe_histogram || "";
@@ -987,7 +987,7 @@
       $("res-food-name").textContent = totals.summary_name || "-";
       updateMacrosSummary(totals);
 
-      $("vis-main-plate").src = data.visuals?.overlay || data.visuals?.calibration || "";
+      $("vis-main-plate").src = data.visuals?.contours || data.visuals?.segmentation_mask || data.visuals?.calibration || "";
       renderZoneCards(items);
       renderEditableList(items);
       renderAdminTelemetry(data);

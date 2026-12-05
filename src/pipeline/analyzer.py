@@ -158,6 +158,44 @@ class FoodAnalysisPipeline:
             multi_food=multi_food,
         )
 
+        # Fiziksel tutarlılık koruması: Yakın çekim/perspektif tabakta Hough iç süslemeyi (ör. orta çemberi)
+        # yakalamış ve gerçek yemek maskesi o dairenin dışına taşmışsa (> %112 doluluk),
+        # kalibrasyon sınırını tüm yemeği kapsayan dış elips/çember ile yeniden ölçekle.
+        plate_mask_px = max(1, int(np.sum(calib.plate_mask > 0)))
+        if not calib.is_tray and seg.total_area_px > plate_mask_px * 1.12:
+            fg_pts = cv2.findNonZero(seg.food_mask)
+            if fg_pts is not None and len(fg_pts) >= 20:
+                h_img, w_img = prep.enhanced_bgr.shape[:2]
+                new_plate_mask = np.zeros((h_img, w_img), dtype=np.uint8)
+                new_overlay = prep.enhanced_bgr.copy()
+                if len(fg_pts) >= 50:
+                    (ecx, ecy), (ma, mi), ang = cv2.fitEllipse(fg_pts)
+                    maj = min(max(h_img, w_img) * 1.18, max(ma, mi) * 1.06)
+                    mnr = min(max(h_img, w_img) * 1.10, max(20.0, min(ma, mi) * 1.06))
+                    if mnr / max(1.0, maj) >= 0.45 and maj > calib.detected_diameter_px * 1.08:
+                        new_diam_px = float(maj)
+                        center_i = (int(round(ecx)), int(round(ecy)))
+                        axes_i = (int(round(maj)), int(round(mnr)))
+                        cv2.ellipse(new_plate_mask, (center_i, axes_i, ang), 255, -1)
+                        cv2.ellipse(new_overlay, (center_i, axes_i, ang), (0, 230, 118), 3, cv2.LINE_AA)
+                        cv2.circle(new_overlay, center_i, 5, (0, 230, 118), -1)
+                        calib.plate_mask = new_plate_mask
+                        calib.detected_diameter_px = round(new_diam_px, 2)
+                        calib.px_per_cm = round(max(1.0, new_diam_px / max(10.0, calib.reference_diameter_cm)), 3)
+                        calib.cm2_per_px2 = 1.0 / (calib.px_per_cm ** 2)
+                        calib.method = "food_enclosing_ellipse"
+                        lbl = f"{calib.method} | {calib.detected_diameter_px:.0f}px = {calib.reference_diameter_cm:.0f}cm ({calib.px_per_cm:.1f} px/cm)"
+                        cv2.putText(new_overlay, lbl, (14, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 3, cv2.LINE_AA)
+                        cv2.putText(new_overlay, lbl, (14, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (20, 20, 20), 1, cv2.LINE_AA)
+                        calib.overlay_bgr = new_overlay
+                        seg.plate_area_px = max(1, int(np.sum(calib.plate_mask > 0)))
+                        seg.total_area_cm2 = round(seg.total_area_px * calib.cm2_per_px2, 2)
+                        seg.plate_fill_ratio = round(min(1.0, seg.total_area_px / float(seg.plate_area_px)), 3)
+                        for reg in seg.regions:
+                            reg.area_cm2 = round(reg.area_px * calib.cm2_per_px2, 2)
+                        for cand in seg.kmeans_split_candidates:
+                            cand.area_cm2 = round(cand.area_px * calib.cm2_per_px2, 2)
+
         # Auto modda dikdörtgen tepsi varsa VEYA tabakta >= 2 belirgin yemek bölgesi ayrılmışsa otomatik 4-Bölüm moduna geç
         dominant_ratio = (
             max(r.area_px for r in seg.regions) / max(1, seg.total_area_px)
