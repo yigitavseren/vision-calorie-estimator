@@ -26,7 +26,6 @@ COCO_FOOD_IDS = {
     51: ("carrot", "caesar_salad"),
     52: ("hot dog", "hot_dog"),
     53: ("pizza", "pizza"),
-    54: ("donut", "donuts"),
     55: ("cake", "chocolate_cake"),
 }
 
@@ -435,17 +434,48 @@ def segment_food(
         if len(regions) == 0:
             food_mask = classical_mask
             method_used = "classical_grabcut_lab_otsu"
-    elif yolo_masks and yolo_food_dets:
+    elif yolo_masks:
+        classical_area = int(np.sum(classical_mask > 0))
         combined_yolo = np.zeros((h, w), dtype=np.uint8)
+        bowl_union = np.zeros((h, w), dtype=np.uint8)
         for ym, det in zip(yolo_masks, yolo_dets):
-            if det["coco_class"] != "bowl":
-                combined_yolo = cv2.bitwise_or(combined_yolo, ym)
-        food_mask = cv2.bitwise_or(combined_yolo, cv2.bitwise_and(classical_mask, combined_yolo))
-        if np.sum(food_mask > 0) < plate_area_px * 0.03:
+            if det["coco_class"] == "bowl":
+                if det["confidence"] >= 0.45:
+                    bowl_union = cv2.bitwise_or(bowl_union, ym)
+            else:
+                ym_area = int(np.sum(ym > 0))
+                if det["confidence"] >= 0.45 or ym_area >= max(plate_area_px * 0.22, int(classical_area * 0.40)):
+                    combined_yolo = cv2.bitwise_or(combined_yolo, ym)
+
+        yolo_area = int(np.sum(combined_yolo > 0))
+        min_valid_yolo = (
+            max(int(plate_area_px * 0.14), int(classical_area * 0.35))
+            if classical_area >= plate_area_px * 0.12
+            else int(plate_area_px * 0.05)
+        )
+        if yolo_area >= min_valid_yolo:
+            food_mask = combined_yolo
+            method_used = "hybrid_yolo_seg_plus_grabcut"
+        elif np.sum(bowl_union > 0) > 0:
+            inner_bowl = cv2.erode(bowl_union, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+            if np.sum(inner_bowl > 0) < plate_area_px * 0.15:
+                inner_bowl = bowl_union
+            # Eğer Hough tabak maskesi kaymışsa (kase Hough sınırını >%15 aşıyorsa), klasik maskeyi tam kase içinde yeniden çalıştır
+            overlap_px = int(np.sum(cv2.bitwise_and(inner_bowl, plate_mask) > 0))
+            bowl_candidate = (
+                _classical_food_mask(enhanced_bgr, lab, hsv, inner_bowl, is_tray=False)
+                if int(np.sum(inner_bowl > 0)) > int(overlap_px * 1.15)
+                else cv2.bitwise_and(classical_mask, inner_bowl)
+            )
+            if np.sum(bowl_candidate > 0) >= int(np.sum(inner_bowl > 0) * 0.35):
+                food_mask = bowl_candidate
+                method_used = "hybrid_bowl_plus_grabcut"
+            else:
+                food_mask = inner_bowl
+                method_used = "hybrid_yolo_bowl_seg"
+        else:
             food_mask = classical_mask
             method_used = "classical_grabcut_lab_otsu"
-        else:
-            method_used = "hybrid_yolo_seg_plus_grabcut"
     else:
         food_mask = classical_mask
         method_used = "classical_grabcut_lab_otsu"

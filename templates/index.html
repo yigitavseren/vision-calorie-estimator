@@ -3,15 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TabakAI — Akıllı Yemek &amp; Kalori Analizi</title>
+  <title>Tabak Hesabı — Akıllı Yemek &amp; Kalori Analizi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem("tabakai_theme_v1");
+      if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    })();
+  </script>
 </head>
 <body>
   <!-- ==================== GİRİŞ EKRANI (KULLANICI / ADMIN) ==================== -->
   <section id="auth-gate" class="auth-gate {% if current_user %}hidden{% endif %}">
+    <div class="auth-theme-wrap">
+      <button type="button" class="theme-toggle-btn" id="auth-theme-btn" aria-label="Tema değiştir">Koyu Mod</button>
+    </div>
     <div class="auth-card">
       <div class="auth-logo-row">
         <div class="brand-mark" aria-hidden="true">
@@ -20,7 +29,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">Tabak<span>AI</span></div>
+          <div class="brand-title">Tabak <span>Hesabı</span></div>
           <div style="font-size:0.82rem;color:var(--muted)">Akıllı Yemek &amp; Kalori Takip Platformu</div>
         </div>
       </div>
@@ -86,7 +95,7 @@
               <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" />
             </svg>
           </div>
-          <div class="brand-title">Tabak<span>AI</span></div>
+          <div class="brand-title">Tabak <span>Hesabı</span></div>
         </a>
 
         <nav class="nav-tabs" aria-label="Ana menü">
@@ -97,6 +106,7 @@
         </nav>
 
         <div class="nav-user-area">
+          <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Tema değiştir">Koyu Mod</button>
           <span class="role-badge" id="nav-user-badge">Kullanıcı</span>
           <button type="button" class="btn-ghost" id="logout-btn">Çıkış</button>
         </div>
@@ -1345,6 +1355,26 @@
     }
 
     $("refresh-admin-btn").addEventListener("click", loadAdminOverview);
+
+    /* ==================== THEME (LIGHT / DARK) ==================== */
+    const THEME_KEY = "tabakai_theme_v1";
+    function syncThemeButtons() {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      const label = dark ? "Açık Mod" : "Koyu Mod";
+      if ($("theme-toggle-btn")) $("theme-toggle-btn").textContent = label;
+      if ($("auth-theme-btn")) $("auth-theme-btn").textContent = label;
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      if (next === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      else document.documentElement.removeAttribute("data-theme");
+      localStorage.setItem(THEME_KEY, next);
+      syncThemeButtons();
+    }
+    $("theme-toggle-btn").addEventListener("click", toggleTheme);
+    $("auth-theme-btn").addEventListener("click", toggleTheme);
+    syncThemeButtons();
 
     initLibrary();
     applyUserSession(CURRENT_USER);

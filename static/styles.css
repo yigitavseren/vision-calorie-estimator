@@ -32,6 +32,30 @@
   --shadow-lg: 0 24px 52px -14px rgba(2, 132, 199, 0.22);
 }
 
+[data-theme="dark"] {
+  --bg: #050912;
+  --bg-accent: #090f1d;
+  --surface: #0b1220;
+  --surface-soft: #10192b;
+  --surface-muted: #162238;
+  --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --muted: #94a3b8;
+  --border: #1b2a44;
+  --border-strong: #273c61;
+
+  --primary: #38bdf8;
+  --primary-dark: #0ea5e9;
+  --primary-deep: #7dd3fc;
+  --primary-soft: rgba(56, 189, 248, 0.14);
+
+  --danger-soft: rgba(239, 68, 68, 0.18);
+  --success-soft: rgba(16, 185, 129, 0.18);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 38px -10px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 26px 58px -12px rgba(0, 0, 0, 0.78);
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -1230,6 +1254,117 @@ button, input, select { font: inherit; }
   font-size: 0.9rem;
   font-weight: 700;
   box-shadow: var(--shadow-md);
+}
+
+.theme-toggle-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.auth-theme-wrap {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 50;
+}
+
+/* ===== Dark Mode Overrides ===== */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #050912 0%, #080e1b 55%, #050912 100%) !important;
+  background-color: #050912 !important;
+}
+
+html[data-theme="dark"] .auth-gate {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.11), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.08), transparent 45%),
+    linear-gradient(160deg, #04070f 0%, #070d19 55%, #050912 100%);
+}
+
+html[data-theme="dark"] .navbar {
+  background: rgba(9, 14, 27, 0.92);
+}
+
+html[data-theme="dark"] .upload-box-hero {
+  border-color: #21375c;
+  background: linear-gradient(180deg, #0c1424 0%, #09101d 100%);
+}
+
+[data-theme="dark"] .upload-box-hero.dragover {
+  background: #172b4d;
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .upload-plus-circle {
+  border-color: #2b4c7e;
+}
+
+[data-theme="dark"] .setting-mini-card select,
+[data-theme="dark"] .item-row-select,
+[data-theme="dark"] #library-sort,
+[data-theme="dark"] #daily-goal-input {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme="dark"] .btn-ghost:hover {
+  background: #273d66;
+}
+
+[data-theme="dark"] .result-banner-sky {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 60%, #0ea5e9 100%);
+}
+
+[data-theme="dark"] .admin-telemetry-box {
+  border-color: #1d4ed8;
+  background: linear-gradient(180deg, #121f36 0%, #0f192d 100%);
+}
+
+[data-theme="dark"] .cv-fig,
+[data-theme="dark"] .admin-plot-card {
+  background: var(--surface-soft);
+}
+
+[data-theme="dark"] .food-card-cat {
+  background: rgba(15, 23, 42, 0.88);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .macro-p { background: rgba(37, 99, 235, 0.24); color: #93c5fd; }
+[data-theme="dark"] .macro-k { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+[data-theme="dark"] .macro-y { background: rgba(236, 72, 153, 0.22); color: #f9a8d4; }
+
+[data-theme="dark"] .admin-card-upload-btn {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: #2b5b8c;
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .admin-edit-box {
+  background: rgba(14, 165, 233, 0.1);
+  border-color: #2b5b8c;
+}
+
+[data-theme="dark"] .nf-box[style*="var(--primary-soft)"] {
+  border-color: #2b5b8c !important;
 }
 
 /* ===== Responsive ===== */

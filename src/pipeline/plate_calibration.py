@@ -216,6 +216,16 @@ def calibrate_plate(
     # Tepsi modu istenmişse önce dikdörtgen tabldot ara
     tray_res = _detect_rectangular_tray(edges) if container_type in ("tray", "auto") else None
     hough_res = _detect_via_hough(gray, edges) if container_type in ("plate", "auto") else None
+    ellipse_res = _detect_via_ellipse(edges) if container_type in ("plate", "auto") else None
+
+    # Eğik açıdaki eliptik tabaklarda Hough tabağın yarısına veya iç halkaya kaymışsa,
+    # onu >= %22 aşan ve daha yüksek güvenli merkezî elipsi (fitEllipse) tercih et.
+    prefer_ellipse = bool(
+        ellipse_res is not None
+        and hough_res is not None
+        and ellipse_res[1][0] > (2.0 * hough_res[1]) * 1.22
+        and ellipse_res[3] >= hough_res[2]
+    )
 
     # Tepsi modu istenmişse önce dikdörtgen tabldot ara; bulunamazsa tek kase elipsine düşme
     use_tray = False
@@ -249,7 +259,7 @@ def calibrate_plate(
         conf = 0.65
         is_tray = True
         plate_detected = True
-    elif hough_res is not None:
+    elif hough_res is not None and not prefer_ellipse:
         (cx, cy), r, conf = hough_res
         diameter_px = float(2 * r)
         cv2.circle(plate_mask, (cx, cy), int(r * 0.94), 255, -1)
@@ -260,7 +270,6 @@ def calibrate_plate(
         angle_deg = 0.0
         plate_detected = True
     else:
-        ellipse_res = _detect_via_ellipse(edges) if container_type != "tray" else None
         if ellipse_res is not None:
             (cx, cy), (major, minor), angle_deg, conf = ellipse_res
             diameter_px = float(major)

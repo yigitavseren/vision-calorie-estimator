@@ -1,4 +1,4 @@
-# TabakAI — Görüntü İşleme ve Derin Öğrenme Tabanlı Akıllı Yemek & Kalori Tahmini
+# Tabak Hesabı — Görüntü İşleme ve Derin Öğrenme Tabanlı Akıllı Yemek & Kalori Tahmini
 
 Bu proje; 2 boyutlu tekil yemek ve **4 bölmeli yemekhane tabldot** fotoğraflarından klasik bilgisayarlı görü teknikleri ile derin öğrenme modellerini birleştirerek yemek tanıma, piksel-santimetre kalibrasyonu, segmentasyon ve fiziksel hacim-özkütle tabanlı kalori/makro besin tahmini yapan tam kapsamlı bir web uygulamasıdır.
 

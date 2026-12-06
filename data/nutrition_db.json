@@ -1682,21 +1682,6 @@
       "cheesecake or tiramisu slice on plate"
     ]
   },
-  "donuts": {
-    "display_name_tr": "Donut",
-    "category": "dessert",
-    "kcal_per_100g": 412.0,
-    "protein_per_100g": 4.9,
-    "carbs_per_100g": 49.0,
-    "fat_per_100g": 22.0,
-    "density_g_per_cm3": 0.5,
-    "typical_thickness_cm": 2.8,
-    "shape_factor": 0.72,
-    "standard_portion_g": 80,
-    "clip_prompts": [
-      "glazed or chocolate frosted ring donuts"
-    ]
-  },
   "ice_cream": {
     "display_name_tr": "Dondurma",
     "category": "dessert",
@@ -2387,6 +2372,38 @@
     "clip_prompts": [
       "Turkish stuffed zucchini boats kabak sandal sefasi with minced meat and melted kasar cheese",
       "baked hollowed zucchini or eggplant boats topped with browned cheese and tomato sauce"
+    ]
+  },
+  "mumbar": {
+    "display_name_tr": "Mumbar Dolması",
+    "category": "turkish_main",
+    "kcal_per_100g": 225.0,
+    "protein_per_100g": 13.5,
+    "carbs_per_100g": 15.0,
+    "fat_per_100g": 12.2,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 3.0,
+    "shape_factor": 0.76,
+    "standard_portion_g": 220,
+    "clip_prompts": [
+      "Turkish stuffed sheep intestines mumbar dolmasi coiled sausages filled with spiced rice",
+      "Adana mumbar dolmasi traditional boiled and roasted stuffed intestine rings on a plate"
+    ]
+  },
+  "sirdan": {
+    "display_name_tr": "Şırdan Dolması",
+    "category": "turkish_main",
+    "kcal_per_100g": 215.0,
+    "protein_per_100g": 14.2,
+    "carbs_per_100g": 14.5,
+    "fat_per_100g": 11.0,
+    "density_g_per_cm3": 0.9,
+    "typical_thickness_cm": 3.4,
+    "shape_factor": 0.78,
+    "standard_portion_g": 200,
+    "clip_prompts": [
+      "Turkish Adana sirdan dolmasi stuffed lamb abomasum filled with spiced rice topped with cumin",
+      "steamed stuffed lamb stomach sirdan traditional Adana street food on a plate"
     ]
   },
   "generic_meal": {
