@@ -52,7 +52,7 @@ TABLDOT_TO_DB: dict[str, str] = {
     "salata": "coban_salata",
     "sebzelicorba": "sebze_corbasi",
     "sebzeliturlu": "turlu",
-    "sehriyecorbasi": "tavuk_suyu_corbasi",
+    "sehriyecorbasi": "sehriye_corbasi",
     "sekerpare": "sekerpare",
     "su": "su",
     "turlu": "turlu",

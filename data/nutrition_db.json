@@ -176,19 +176,35 @@
     ]
   },
   "tavuk_suyu_corbasi": {
-    "display_name_tr": "Tavuk Suyu / Şehriye Çorbası",
+    "display_name_tr": "Tavuk Suyu Çorbası",
     "category": "soup",
-    "kcal_per_100g": 52.0,
-    "protein_per_100g": 3.5,
-    "carbs_per_100g": 5.4,
-    "fat_per_100g": 1.7,
+    "kcal_per_100g": 46.0,
+    "protein_per_100g": 3.8,
+    "carbs_per_100g": 3.2,
+    "fat_per_100g": 1.8,
     "density_g_per_cm3": 1.01,
     "typical_thickness_cm": 2.0,
     "shape_factor": 0.62,
     "standard_portion_g": 260,
     "clip_prompts": [
-      "clear chicken noodle vermicelli soup in a bowl",
-      "Turkish sehriye chicken broth soup with parsley"
+      "clear golden Turkish chicken broth soup with shredded chicken pieces in bowl",
+      "Turkish tavuk suyu corbasi warm clear chicken soup with lemon"
+    ]
+  },
+  "sehriye_corbasi": {
+    "display_name_tr": "Şehriye Çorbası",
+    "category": "soup",
+    "kcal_per_100g": 54.0,
+    "protein_per_100g": 2.2,
+    "carbs_per_100g": 7.8,
+    "fat_per_100g": 1.5,
+    "density_g_per_cm3": 1.02,
+    "typical_thickness_cm": 2.0,
+    "shape_factor": 0.62,
+    "standard_portion_g": 260,
+    "clip_prompts": [
+      "Turkish tomato orzo vermicelli soup sehriye corbasi with parsley in bowl",
+      "arpa sehriye or tel sehriye Turkish noodle soup"
     ]
   },
   "mantar_corbasi": {
@@ -2291,6 +2307,86 @@
     "standard_portion_g": 100,
     "clip_prompts": [
       "Turkish mixed pickled vegetables tursu pickled cucumbers cabbage peppers carrots in a small bowl"
+    ]
+  },
+  "tavuk_yahni": {
+    "display_name_tr": "Tavuk Yahni",
+    "category": "main",
+    "kcal_per_100g": 136.0,
+    "protein_per_100g": 13.5,
+    "carbs_per_100g": 6.4,
+    "fat_per_100g": 6.2,
+    "density_g_per_cm3": 0.92,
+    "typical_thickness_cm": 2.5,
+    "shape_factor": 0.72,
+    "standard_portion_g": 250,
+    "clip_prompts": [
+      "Turkish braised chicken stew tavuk yahni with pearl onions potatoes and tomato sauce",
+      "simmered chicken drumstick stew with vegetables on plate"
+    ]
+  },
+  "kemalpasa_tatlisi": {
+    "display_name_tr": "Kemalpaşa Tatlısı",
+    "category": "dessert",
+    "kcal_per_100g": 276.0,
+    "protein_per_100g": 5.2,
+    "carbs_per_100g": 46.5,
+    "fat_per_100g": 7.6,
+    "density_g_per_cm3": 0.88,
+    "typical_thickness_cm": 2.8,
+    "shape_factor": 0.74,
+    "standard_portion_g": 140,
+    "clip_prompts": [
+      "Turkish syrupy cheese pastry balls Kemalpasa tatlisi topped with walnuts or cream",
+      "round soaked sweet dessert balls in syrup on a small plate"
+    ]
+  },
+  "brokoli_corbasi": {
+    "display_name_tr": "Brokoli Çorbası",
+    "category": "soup",
+    "kcal_per_100g": 48.0,
+    "protein_per_100g": 2.6,
+    "carbs_per_100g": 4.8,
+    "fat_per_100g": 2.0,
+    "density_g_per_cm3": 0.96,
+    "typical_thickness_cm": 2.2,
+    "shape_factor": 0.65,
+    "standard_portion_g": 250,
+    "clip_prompts": [
+      "creamy green broccoli soup in a white bowl",
+      "Turkish brokoli corbasi blended smooth green soup"
+    ]
+  },
+  "brokoli_yemegi": {
+    "display_name_tr": "Brokoli Yemeği",
+    "category": "turkish_main",
+    "kcal_per_100g": 62.0,
+    "protein_per_100g": 2.8,
+    "carbs_per_100g": 6.2,
+    "fat_per_100g": 2.6,
+    "density_g_per_cm3": 0.72,
+    "typical_thickness_cm": 2.4,
+    "shape_factor": 0.68,
+    "standard_portion_g": 220,
+    "clip_prompts": [
+      "cooked Turkish broccoli vegetable dish brokoli yemegi with carrots on a plate",
+      "steamed or braised green broccoli florets with carrots in olive oil"
+    ]
+  },
+  "sandal_sefasi": {
+    "display_name_tr": "Sandal Sefası",
+    "category": "turkish_main",
+    "kcal_per_100g": 118.0,
+    "protein_per_100g": 6.8,
+    "carbs_per_100g": 7.5,
+    "fat_per_100g": 6.6,
+    "density_g_per_cm3": 0.86,
+    "typical_thickness_cm": 3.0,
+    "shape_factor": 0.76,
+    "standard_portion_g": 260,
+    "clip_prompts": [
+      "Turkish stuffed zucchini boats kabak sandal sefasi with minced meat and melted kasar cheese",
+      "baked hollowed zucchini or eggplant boats topped with browned cheese and tomato sauce"
     ]
   },
   "generic_meal": {
